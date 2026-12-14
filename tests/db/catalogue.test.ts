@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest'
+import { asUser, service, userId } from './helpers'
+
+const COLS = 'id,title,tier,carat,price_inr,status,seller_label'
+
+describe('catalogue visibility and seller label', () => {
+  it('shows collector stones only to collectors, with the computed seller label', async () => {
+    const seller = await asUser('seller')
+    const sid = await userId(seller)
+    const svc = service()
+    await svc.from('profiles').update({ seller_kind: 'private' }).eq('id', sid)
+    const mk = (tier: string, title: string) => ({
+      seller_id: sid, title, tier, category: 'gem', nature: 'natural', carat: 1, clarity: 'VS1', status: 'verified', price_inr: null,
+    })
+    const { data: rows, error } = await svc.from('stones').insert([mk('open', 'cat-open'), mk('collector', 'cat-coll')]).select('id,tier')
+    expect(error).toBeNull()
+    const coll = rows!.find((r) => r.tier === 'collector')!.id
+    const open = rows!.find((r) => r.tier === 'open')!.id
+
+    for (const role of ['anon', 'open_buyer'] as const) {
+      const c = await asUser(role)
+      const { data } = await c.from('stones').select(COLS).eq('id', coll).maybeSingle()
+      expect(data).toBeNull()
+    }
+    const collector = await asUser('collector')
+    const { data: seen } = await collector.from('stones').select(COLS).eq('id', coll).maybeSingle()
+    expect(seen?.seller_label).toBe('UK Enterprises Collection')
+    const { data: o } = await (await asUser('anon')).from('stones').select(COLS).eq('id', open).maybeSingle()
+    expect(o?.price_inr).toBeNull()
+  })
+})

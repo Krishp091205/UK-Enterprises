@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest'
+import { CLARITY_GRADES, parseFilters, sellerLabel } from '@/lib/stones'
+
+const p = (s: string) => new URLSearchParams(s)
+
+describe('sellerLabel', () => {
+  it('labels private and open sellers', () => {
+    expect(sellerLabel('private')).toBe('UK Enterprises Collection')
+    expect(sellerLabel('open')).toBe('Verified seller')
+  })
+})
+
+describe('parseFilters', () => {
+  it('reads valid values', () => {
+    expect(parseFilters(p('category=gem&nature=lab_grown&minCarat=1.5&maxCarat=3&clarity=VS1&minPrice=1000&maxPrice=50000&sort=price_asc'))).toEqual({
+      category: 'gem', nature: 'lab_grown', minCarat: 1.5, maxCarat: 3, clarity: 'VS1',
+      minPrice: 1000, maxPrice: 50000, sort: 'price_asc',
+    })
+  })
+  it('defaults sort to newest and drops everything else when empty', () => {
+    expect(parseFilters(p(''))).toEqual({ sort: 'newest' })
+  })
+  it('drops invalid values', () => {
+    expect(parseFilters(p('clarity=ZZ&minCarat=abc&category=ruby&nature=x&minPrice=-5&maxPrice=&sort=cheapest'))).toEqual({ sort: 'newest' })
+  })
+  it('exposes clarity grades', () => {
+    expect(CLARITY_GRADES).toHaveLength(11)
+  })
+})
