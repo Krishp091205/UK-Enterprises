@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { DemoBanner } from '@/components/DemoBanner'
 import { requireRole } from '@/lib/auth'
 import { formatINR } from '@/lib/format'
+import { ORDER_LABEL, type OrderStatus } from '@/lib/orders'
 import { createClient } from '@/lib/supabase/server'
 import { CheckoutForm } from './CheckoutForm'
 
@@ -39,7 +40,7 @@ export default async function PayPage({ params }: PageProps<'/pay/[orderId]'>) {
             <CheckoutForm orderId={order.id} amount={order.amount_inr} />
           ) : (
             <div className="border border-emerald/60 bg-vault p-8">
-              <p className="font-display text-4xl font-semibold text-emerald">Paid</p>
+              <p className="font-display text-4xl font-semibold text-emerald">{ORDER_LABEL[order.status as OrderStatus] ?? order.status}</p>
               {order.payment_ref && (
                 <>
                   <p className="mt-6 text-sm text-stone">Payment reference</p>
