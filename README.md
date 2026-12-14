@@ -4,7 +4,7 @@ A private marketplace for diamonds, gems, pearls and artificial stones. Open buy
 
 ## Run locally
 
-Requires Node 22+ and Docker.
+Requires Node 20+ and Docker.
 
 ```bash
 npm install
@@ -22,7 +22,9 @@ In `.env.local` set `NEXT_PUBLIC_SUPABASE_URL` (http://127.0.0.1:55321), `NEXT_P
 | Supabase Studio | http://127.0.0.1:55323 |
 | Local mail (invites, resets) | http://127.0.0.1:55324 |
 
-The seed is idempotent; run it again any time to reset the demo data. `npx supabase db reset` wipes everything (re-run the seed afterwards).
+Before a demo: `npx supabase db reset && npx tsx scripts/seed.ts` (DB tests leave rows behind).
+
+The seed is idempotent; run it again any time to refresh the demo data. It refuses to run against a non-local Supabase unless `SEED_ALLOW_REMOTE=true` is set (it creates demo accounts with a public password). `npx supabase db reset` wipes everything (re-run the seed afterwards).
 
 ## Demo logins
 

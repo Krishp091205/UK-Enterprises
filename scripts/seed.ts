@@ -11,6 +11,11 @@ for (const line of readFileSync('.env.local', 'utf8').split(/\r?\n/)) {
   const m = line.match(/^([A-Z0-9_]+)=(.*)$/)
   if (m) env[m[1]] = m[2].trim().replace(/^"|"$/g, '')
 }
+const host = new URL(env.NEXT_PUBLIC_SUPABASE_URL).hostname
+if (!['127.0.0.1', 'localhost'].includes(host) && process.env.SEED_ALLOW_REMOTE !== 'true') {
+  console.error('Refusing to seed a non-local Supabase. Set SEED_ALLOW_REMOTE=true to override (creates demo accounts with a public password).')
+  process.exit(1)
+}
 const sb = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, {
   auth: { persistSession: false, autoRefreshToken: false },
 })
