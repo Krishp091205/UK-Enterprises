@@ -28,7 +28,4 @@ export async function signPhotos(paths: string[], expiresIn = 600): Promise<Map<
   return out
 }
 
-/** Keeps only paths inside the stone's seller folder (defence in depth against path hijack). */
-export function ownPaths(paths: string[] | null | undefined, sellerId: string): string[] {
-  return (paths ?? []).filter((p) => p.startsWith(`${sellerId}/`))
-}
+export { ownPaths } from '@/lib/stones'

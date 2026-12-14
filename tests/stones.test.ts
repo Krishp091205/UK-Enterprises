@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CLARITY_GRADES, parseFilters, sellerLabel } from '@/lib/stones'
+import { CLARITY_GRADES, ownPaths, parseFilters, sellerLabel } from '@/lib/stones'
 
 const p = (s: string) => new URLSearchParams(s)
 
@@ -33,5 +33,12 @@ describe('parseFilters caps', () => {
     expect(parseFilters(p('maxCarat=1001&maxPrice=1e13&minCarat=1000&minPrice=1000000000000'))).toEqual({
       sort: 'newest', minCarat: 1000, minPrice: 1e12,
     })
+  })
+})
+
+describe('ownPaths', () => {
+  it('keeps own-folder paths and rejects others and traversal', () => {
+    expect(ownPaths(['u1/a.jpg', 'u2/b.jpg', 'u1/../u2/c.jpg', 'u1/..x'], 'u1')).toEqual(['u1/a.jpg'])
+    expect(ownPaths(null, 'u1')).toEqual([])
   })
 })

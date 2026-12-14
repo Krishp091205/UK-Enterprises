@@ -54,3 +54,8 @@ export function parseFilters(params: URLSearchParams): StoneFilters {
   if (maxPrice !== undefined) f.maxPrice = maxPrice
   return f
 }
+
+/** Keeps only paths inside the stone's seller folder, rejecting traversal ('..'). */
+export function ownPaths(paths: string[] | null | undefined, sellerId: string): string[] {
+  return (paths ?? []).filter((p) => p.startsWith(`${sellerId}/`) && !p.includes('..'))
+}

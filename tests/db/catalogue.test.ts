@@ -46,4 +46,12 @@ describe('stone storage paths', () => {
     const upd = await a.from('stones').update({ certificate_path: `${bid}/cert.pdf` }).eq('id', ok.data!.id)
     expect(upd.error).not.toBeNull()
   })
+
+  it('rejects paths containing ..', async () => {
+    const a = await asUser('seller')
+    const aid = await userId(a)
+    const base = { seller_id: aid, title: 'dotdot', category: 'gem', nature: 'natural', carat: 1, clarity: 'VS1' }
+    expect((await a.from('stones').insert({ ...base, photos: [`${aid}/../x/p.jpg`] })).error).not.toBeNull()
+    expect((await a.from('stones').insert({ ...base, certificate_path: `${aid}/../x/c.pdf` })).error).not.toBeNull()
+  })
 })
