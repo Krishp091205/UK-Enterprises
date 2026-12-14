@@ -1,0 +1,106 @@
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { Placeholder, natureLabel } from '@/components/StoneCard'
+import { buttonClass } from '@/components/ui/Button'
+import { formatINR } from '@/lib/format'
+import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { getProfile } from '@/lib/auth'
+import { BuyerActions } from './BuyerActions'
+import { ownPaths, signPhotos } from '@/lib/stoneData'
+
+export const instant = false
+
+const COLUMNS =
+  'seller_id,id,title,tier,category,nature,carat,clarity,colour,cut,price_inr,photos,certificate_path,status,seller_label'
+
+export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
+  const { id } = await params
+  const supabase = await createClient() // RLS: collector-tier rows are invisible to non-collectors
+  const { data: stone, error } = await supabase
+    .from('stones').select(COLUMNS).eq('id', id).in('status', ['verified', 'reserved']).maybeSingle()
+  // An invalid uuid is a "not found"; any other error is a real failure.
+  if (error && error.code !== '22P02') throw new Error('Could not load stone')
+  if (!stone) notFound()
+
+  const { data: { user } } = await supabase.auth.getUser()
+  const profile = user ? await getProfile() : null
+  const photos = ownPaths(stone.photos as string[] | null, stone.seller_id)
+  const urls = await signPhotos(photos)
+  let certUrl: string | null = null
+  const certPath = ownPaths(stone.certificate_path ? [stone.certificate_path] : [], stone.seller_id)[0]
+  if (user && certPath) {
+    const { data } = await createAdminClient().storage.from('certificates').createSignedUrl(certPath, 60)
+    certUrl = data?.signedUrl ?? null
+  }
+
+  const reserved = stone.status === 'reserved'
+  const specs: [string, string | number][] = [
+    ['Category', stone.category.charAt(0).toUpperCase() + stone.category.slice(1)],
+    ['Nature', natureLabel[stone.nature] ?? stone.nature],
+    ['Carat', stone.carat],
+    ...(stone.clarity ? [['Clarity', stone.clarity] as [string, string]] : []),
+    ...(stone.colour ? [['Colour', stone.colour] as [string, string]] : []),
+    ...(stone.cut ? [['Cut', stone.cut] as [string, string]] : []),
+  ]
+
+  return (
+    <div className="mx-auto w-full max-w-6xl px-6 py-14">
+      <Link href="/catalogue" className="text-sm text-stone hover:text-gold-bright">Back to catalogue</Link>
+      <div className="mt-6 grid gap-12 lg:grid-cols-[1.1fr_1fr]">
+        <div className="flex flex-col gap-4">
+          {photos.length === 0 ? (
+            <Placeholder className="aspect-[4/5] border border-line" />
+          ) : (
+            photos.map((p, i) =>
+              urls.get(p) ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img key={p} src={urls.get(p)} alt={`${stone.title}, photo ${i + 1}`} className="w-full border border-line object-cover" />
+              ) : null,
+            )
+          )}
+        </div>
+        <div className="lg:sticky lg:top-8 lg:self-start">
+          <div className="flex flex-wrap gap-2">
+            <span className="border border-emerald px-2 py-1 text-xs font-semibold text-emerald">Factory verified</span>
+            {stone.tier === 'collector' && <span className="bg-gold px-2 py-1 text-xs font-semibold text-ink">Collector Reserve</span>}
+            {reserved && <span className="border border-ruby px-2 py-1 text-xs font-semibold text-ruby">Reserved</span>}
+          </div>
+          <h1 className="mt-4 font-display text-5xl font-semibold leading-tight">{stone.title}</h1>
+          <p className="mt-4 font-display text-4xl text-gold-bright">{formatINR(stone.price_inr)}</p>
+          <p className="mt-1 text-sm text-stone">Sold by {stone.seller_label}</p>
+
+          <dl className="mt-8 border-t border-line">
+            {specs.map(([k, v]) => (
+              <div key={k} className="flex justify-between border-b border-line py-3">
+                <dt className="text-stone">{k}</dt>
+                <dd>{v}</dd>
+              </div>
+            ))}
+          </dl>
+
+          <div className="mt-6 text-sm">
+            {certUrl ? (
+              <a href={certUrl} target="_blank" rel="noreferrer" className="text-gold hover:text-gold-bright">View certificate (link expires in 1 minute)</a>
+            ) : !user ? (
+              <Link href="/login" className="text-gold hover:text-gold-bright">Log in to view certificate</Link>
+            ) : (
+              <span className="text-stone">No certificate on file</span>
+            )}
+          </div>
+
+          <div className="mt-8">
+            {!user ? (
+              <div className="flex flex-wrap gap-3">
+                <Link href="/login" className={buttonClass('outline')}>Enquire</Link>
+                {!reserved && <Link href="/login" className={buttonClass()}>Reserve</Link>}
+              </div>
+            ) : profile?.role === 'buyer' && profile.status === 'approved' ? (
+              <BuyerActions stoneId={stone.id} canReserve={!reserved} />
+            ) : null}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}

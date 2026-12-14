@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* UK Enterprises theme: dark jeweller's showroom. Near-black, warm gold, ivory. */
+@theme {
+  --color-ink: #0e0c09;        /* page background */
+  --color-vault: #16130e;      /* raised surfaces, inputs */
+  --color-vault-2: #1f1b14;    /* hover surfaces */
+  --color-line: #2e2819;       /* borders, dividers */
+  --color-ivory: #f2ecdd;      /* primary text */
+  --color-stone: #a69d89;      /* secondary text */
+  --color-gold: #c9a24b;       /* accent */
+  --color-gold-bright: #e4c274;/* accent hover, headings accent */
+  --color-ruby: #d0636b;       /* errors */
+  --color-emerald: #6fb58a;    /* success */
+
+  --font-display: var(--font-cormorant), "Times New Roman", serif;
+  --font-sans: var(--font-manrope), system-ui, sans-serif;
+}
+
+html { background: var(--color-ink); color-scheme: dark; }
+
+body {
+  background: var(--color-ink);
+  color: var(--color-ivory);
+  font-family: var(--font-sans);
+}
+
+::selection { background: var(--color-gold); color: var(--color-ink); }
+
+:focus-visible { outline: 2px solid var(--color-gold-bright); outline-offset: 2px; }
