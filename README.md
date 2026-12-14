@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# UK Enterprises
 
-## Getting Started
+A private marketplace for diamonds, gems, pearls and artificial stones. Open buyers browse a public catalogue, approved collectors also see the Collector Reserve, sellers list stones, and every stone is factory-checked by an admin before it goes live. Built with Next.js 16, Supabase (Postgres, RLS, Storage, Auth) and Tailwind 4. Payments are a demo: no real money moves.
 
-First, run the development server:
+## Run locally
+
+Requires Node 22+ and Docker.
 
 ```bash
+npm install
+npx supabase start                 # local Postgres/Auth/Storage, applies migrations
+cp .env.example .env.local         # then fill in the keys from `npx supabase status`
+npx tsx scripts/seed.ts            # demo accounts, stones, enquiries, orders
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+In `.env.local` set `NEXT_PUBLIC_SUPABASE_URL` (http://127.0.0.1:55321), `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_DEMO_MODE=true` and `NEXT_PUBLIC_SITE_URL=http://localhost:3000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| What | URL |
+| --- | --- |
+| App | http://localhost:3000 |
+| Supabase Studio | http://127.0.0.1:55323 |
+| Local mail (invites, resets) | http://127.0.0.1:55324 |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+The seed is idempotent; run it again any time to reset the demo data. `npx supabase db reset` wipes everything (re-run the seed afterwards).
 
-## Learn More
+## Demo logins
 
-To learn more about Next.js, take a look at the following resources:
+Password for all accounts: `Demo@12345`. The login page shows one-click buttons for the first four while `NEXT_PUBLIC_DEMO_MODE=true`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Role | Email |
+| --- | --- |
+| Buyer (open) | buyer@demo.uke |
+| Collector | collector@demo.uke |
+| Seller (open) | seller@demo.uke |
+| Private supplier ("UK Enterprises Collection") | private@demo.uke |
+| Admin | admin@demo.uke |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Tests
 
-## Deploy on Vercel
+```bash
+npm test          # unit tests
+npm run test:db   # integration tests against the local Supabase (must be running)
+npm run build     # production build
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Deploy to Vercel
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Create a hosted Supabase project, then `npx supabase link` and `npx supabase db push` to apply the migrations.
+2. Import the repo in Vercel and set the environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL` (your deployed URL) and `NEXT_PUBLIC_DEMO_MODE`.
+3. In Supabase Auth settings set the Site URL to your deployed URL and add `<site>/set-password` to the redirect URLs (collector invites and password resets land there).
+4. Create your admin: sign up, then set `role = 'admin'` and `status = 'approved'` on that profile with the service role (SQL editor).
+
+> **Warning:** set `NEXT_PUBLIC_DEMO_MODE=false` (and do not run the seed, or delete the `@demo.uke` accounts) on any real deployment. Demo mode shows one-click logins with a publicly documented password, including an admin account.
