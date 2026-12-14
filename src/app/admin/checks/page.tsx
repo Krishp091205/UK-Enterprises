@@ -1,3 +1,4 @@
+import { requireRole } from '@/lib/auth'
 import { Placeholder } from '@/components/StoneCard'
 import { formatINR } from '@/lib/format'
 import { ownPaths, signPhotos } from '@/lib/stoneData'
@@ -14,6 +15,7 @@ type S = {
 }
 
 export default async function ChecksPage() {
+  await requireRole('admin')
   const supabase = await createClient()
   const { data } = await supabase.from('stones')
     .select('id,seller_id,title,category,nature,carat,clarity,colour,cut,price_inr,photos,certificate_path')

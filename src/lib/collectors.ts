@@ -77,6 +77,9 @@ export async function approveApplicationCore(admin: SupabaseClient, id: string):
     const email = String(app.email).trim().toLowerCase()
     let userId = await findUserIdByEmail(admin, email)
     if (userId) {
+      const { data: au, error: ae } = await admin.auth.admin.getUserById(userId)
+      if (ae || !au?.user) return { error: 'Could not load the existing account' }
+      if (!au.user.email_confirmed_at) return { error: 'Existing account email is not confirmed' }
       const { data: prof } = await admin.from('profiles').select('role').eq('id', userId).maybeSingle()
       if (prof && prof.role !== 'buyer') return { error: 'This email belongs to a seller or admin account' }
     } else {

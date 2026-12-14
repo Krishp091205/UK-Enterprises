@@ -210,13 +210,13 @@ async function main() {
   // Enquiries
   const ago = (days: number) => new Date(Date.now() - days * 86400000).toISOString()
   await must(sb.from('enquiries').insert([
-    { stone_id: ids.d3, buyer_id: collector, message: 'Could you share the full grading report and a magnified video?', status: 'open', created_at: ago(1) },
-    { stone_id: ids.d1, buyer_id: buyer, message: 'Is the price negotiable for two matching stones?', admin_reply: 'We can arrange a second 1 ct stone of similar grade. Reserve this one and we will confirm the pair.', status: 'replied', created_at: ago(3) },
-    { stone_id: ids.g3, buyer_id: buyer, message: 'Reservation request', status: 'open', created_at: ago(2) },
-    { stone_id: ids.g2, buyer_id: buyer, message: 'Reservation request', status: 'closed', created_at: ago(6) },
-    { stone_id: ids.g4, buyer_id: buyer, message: 'Reservation request', status: 'closed', created_at: ago(9) },
-    { stone_id: ids.p2, buyer_id: collector, message: 'Reservation request', status: 'closed', created_at: ago(12) },
-    { stone_id: ids.d5, buyer_id: collector, message: 'Reservation request', status: 'closed', created_at: ago(20) },
+    { stone_id: ids.d3, buyer_id: collector, kind: 'enquiry', message: 'Could you share the full grading report and a magnified video?', status: 'open', created_at: ago(1) },
+    { stone_id: ids.d1, buyer_id: buyer, kind: 'enquiry', message: 'Is the price negotiable for two matching stones?', admin_reply: 'We can arrange a second 1 ct stone of similar grade. Reserve this one and we will confirm the pair.', status: 'replied', created_at: ago(3) },
+    { stone_id: ids.g3, buyer_id: buyer, message: 'Reservation request', kind: 'reservation', status: 'open', created_at: ago(2) },
+    { stone_id: ids.g2, buyer_id: buyer, message: 'Reservation request', kind: 'reservation', status: 'closed', created_at: ago(6) },
+    { stone_id: ids.g4, buyer_id: buyer, message: 'Reservation request', kind: 'reservation', status: 'closed', created_at: ago(9) },
+    { stone_id: ids.p2, buyer_id: collector, message: 'Reservation request', kind: 'reservation', status: 'closed', created_at: ago(12) },
+    { stone_id: ids.d5, buyer_id: collector, message: 'Reservation request', kind: 'reservation', status: 'closed', created_at: ago(20) },
   ]).select('id'), 'insert enquiries')
 
   // One order per payment status. Reserved stones above match their orders; the sold stone is paid out.

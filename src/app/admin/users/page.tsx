@@ -1,3 +1,4 @@
+import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { SellerButtons, SupplierForm } from '../AdminControls'
 
@@ -6,6 +7,7 @@ export const instant = false
 type P = { id: string; role: string; buyer_tier: string | null; seller_kind: string | null; full_name: string | null; business_name: string | null; status: string }
 
 export default async function UsersPage() {
+  await requireRole('admin')
   const supabase = await createClient()
   const { data } = await supabase.from('profiles').select('id,role,buyer_tier,seller_kind,full_name,business_name,status').order('role').order('full_name')
   const users = (data ?? []) as P[]

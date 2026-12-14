@@ -7,10 +7,8 @@ import { createClient } from '@/lib/supabase/server'
 
 export const instant = false
 
-type Enquiry = { id: string; stone_id: string; message: string; admin_reply: string | null; status: string; created_at: string }
+type Enquiry = { id: string; stone_id: string; message: string; admin_reply: string | null; status: string; kind: string; created_at: string }
 type Order = { id: string; stone_id: string; amount_inr: number; status: OrderStatus; payment_ref: string | null }
-
-const RESERVATION_MSG = 'Reservation request'
 
 function Section({ title, empty, children, isEmpty }: { title: string; empty: string; children: React.ReactNode; isEmpty: boolean }) {
   return (
@@ -25,7 +23,7 @@ export default async function BuyerPage() {
   const profile = await requireRole('buyer')
   const supabase = await createClient()
   const [{ data: enqRows }, { data: orderRows }] = await Promise.all([
-    supabase.from('enquiries').select('id,stone_id,message,admin_reply,status,created_at').eq('buyer_id', profile.id).order('created_at', { ascending: false }),
+    supabase.from('enquiries').select('id,stone_id,message,admin_reply,status,kind,created_at').eq('buyer_id', profile.id).order('created_at', { ascending: false }),
     supabase.from('orders').select('id,stone_id,amount_inr,status,payment_ref').eq('buyer_id', profile.id).order('created_at', { ascending: false }),
   ])
   const enquiries = (enqRows ?? []) as Enquiry[]
@@ -37,8 +35,8 @@ export default async function BuyerPage() {
   const stones = new Map((stoneRows ?? []).map((s) => [s.id, s]))
   const titleOf = (id: string) => stones.get(id)?.title ?? 'Stone no longer listed'
 
-  const reservations = enquiries.filter((e) => e.message === RESERVATION_MSG)
-  const asked = enquiries.filter((e) => e.message !== RESERVATION_MSG)
+  const reservations = enquiries.filter((e) => e.kind === 'reservation')
+  const asked = enquiries.filter((e) => e.kind !== 'reservation')
 
   return (
     <div className="mx-auto w-full max-w-5xl px-6 py-14">

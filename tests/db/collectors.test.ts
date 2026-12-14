@@ -81,4 +81,14 @@ describe('collector applications', () => {
     expect(await approveApplicationCore(service(), id)).toEqual({ error: 'Already processed' })
     expect(await usersWith(email)).toHaveLength(0)
   })
+
+  it('refuses to upgrade an existing account whose email is not confirmed', async () => {
+    const email = `unconf-${randomUUID()}@test.local`
+    const { error } = await service().auth.admin.createUser({ email, password: 'Test-pass-123!', email_confirm: false })
+    expect(error).toBeNull()
+    const id = await apply(email)
+    expect(await approveApplicationCore(service(), id)).toEqual({ error: 'Existing account email is not confirmed' })
+    const { data } = await service().from('collector_applications').select('status').eq('id', id).single()
+    expect(data!.status).toBe('pending')
+  })
 })

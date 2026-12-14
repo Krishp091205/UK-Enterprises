@@ -56,6 +56,7 @@ export async function createOrderCore(db: SupabaseClient, enquiryId: string, amo
   })
   if (!error) return { ok: true }
   const m = error.message
+  if (/reserved by another buyer/.test(m)) return fail('This stone is reserved by another buyer.')
   if (/stone sold/.test(m)) return fail('This stone is already sold.')
   if (/unfinished order/.test(m) || error.code === '23505') return fail('This stone already has an unfinished order.')
   if (/enquiry closed/.test(m)) return fail('This enquiry is already closed.')
@@ -73,27 +74,20 @@ export async function cancelOrderCore(db: SupabaseClient, orderId: string): Prom
 }
 
 export async function releaseReservationCore(db: SupabaseClient, stoneId: string): Promise<Result> {
-  const { data: open } = await db.from('orders').select('id').eq('stone_id', stoneId).neq('status', 'paid_out').limit(1)
-  if (open?.length) return fail('This stone has an unfinished order and cannot be released.')
-  const { data, error } = await db.from('stones').update({ status: 'verified' }).eq('id', stoneId).eq('status', 'reserved').select('id')
-  if (error) return fail('Could not release the reservation.')
-  return data?.length ? { ok: true } : fail('This stone is not reserved.')
+  const { error } = await db.rpc('admin_release_reservation', { stone: stoneId })
+  if (!error) return { ok: true }
+  if (/unfinished order/.test(error.message)) return fail('This stone has an unfinished order and cannot be released.')
+  if (/not reserved/.test(error.message)) return fail('This stone is not reserved.')
+  return fail('Could not release the reservation.')
 }
 
+/** The SQL function mirrors nextStatus for paid -> payout_pending -> paid_out (and sells the stone on the last step). */
 export async function markPayoutCore(db: SupabaseClient, orderId: string): Promise<Result> {
-  const { data: order } = await db.from('orders').select('id,stone_id,status').eq('id', orderId).maybeSingle()
-  if (!order) return fail('Order not found.')
-  const from = order.status as OrderStatus
-  if (from !== 'paid' && from !== 'payout_pending') return fail('Only paid orders can move to payout.')
-  const to = nextStatus(from)!
-  const { data, error } = await db.from('orders').update({ status: to }).eq('id', orderId).eq('status', from).select('id')
-  if (error) return fail('Could not update the order.')
-  if (!data?.length) return fail('The order changed. Refresh and try again.')
-  if (to === 'paid_out') {
-    const { error: se } = await db.from('stones').update({ status: 'sold' }).eq('id', order.stone_id)
-    if (se) return fail('Order marked paid out, but the stone could not be set to sold.')
-  }
-  return { ok: true }
+  const { error } = await db.rpc('admin_mark_payout', { order_id: orderId })
+  if (!error) return { ok: true }
+  if (/not found|not allowed/.test(error.message)) return fail('Order not found.')
+  if (/not payable out/.test(error.message)) return fail('Only paid orders can move to payout.')
+  return fail('Could not update the order.')
 }
 
 /** Service-role only. Invites a private supplier and marks the profile as a private, approved seller. */

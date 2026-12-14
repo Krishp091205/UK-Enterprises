@@ -1,3 +1,4 @@
+import { requireRole } from '@/lib/auth'
 import { formatINR } from '@/lib/format'
 import { ORDER_LABEL, type OrderStatus } from '@/lib/orders'
 import { paymentsSummary } from '@/lib/payments'
@@ -15,6 +16,7 @@ type Row = {
 const ACTION: Partial<Record<OrderStatus, string>> = { paid: 'Start payout', payout_pending: 'Mark paid out' }
 
 export default async function PaymentsPage() {
+  await requireRole('admin')
   const supabase = await createClient()
   const { data } = await supabase
     .from('orders')
