@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { commission } from './format'
+import { findUserIdByEmail } from './collectors'
 import { nextStatus, type OrderStatus } from './orders'
 
 type Result = { ok: true } | { error: string }
@@ -50,24 +51,25 @@ export async function createOrderCore(db: SupabaseClient, enquiryId: string, amo
   if (!Number.isInteger(amountInr) || amountInr < 1 || amountInr > MAX_AMOUNT) {
     return fail('Enter a whole-rupee amount between 1 and 1,000,000,000,000.')
   }
-  const { data: enq } = await db.from('enquiries').select('id,stone_id,buyer_id,status').eq('id', enquiryId).maybeSingle()
-  if (!enq) return fail('Enquiry not found.')
-  if (enq.status === 'closed') return fail('This enquiry is already closed.')
-  const { data: stone } = await db.from('stones').select('id,status').eq('id', enq.stone_id).maybeSingle()
-  if (!stone) return fail('Stone not found.')
-  if (stone.status === 'sold') return fail('This stone is already sold.')
-  if (stone.status !== 'verified' && stone.status !== 'reserved') return fail('This stone is not available for sale.')
-  const { data: open } = await db.from('orders').select('id').eq('stone_id', stone.id).neq('status', 'paid_out').limit(1)
-  if (open?.length) return fail('This stone already has an unfinished order.')
-
-  const { error } = await db.from('orders').insert({
-    stone_id: stone.id, buyer_id: enq.buyer_id, amount_inr: amountInr,
-    commission_inr: commission(amountInr), status: 'awaiting_payment',
+  const { error } = await db.rpc('admin_create_order', {
+    enquiry_id: enquiryId, amount: amountInr, commission: commission(amountInr),
   })
-  if (error) return fail(error.code === '23505' ? 'This stone already has an unfinished order.' : 'Could not create the order.')
-  if (stone.status === 'verified') await db.from('stones').update({ status: 'reserved' }).eq('id', stone.id)
-  await db.from('enquiries').update({ status: 'closed' }).eq('id', enquiryId)
-  return { ok: true }
+  if (!error) return { ok: true }
+  const m = error.message
+  if (/stone sold/.test(m)) return fail('This stone is already sold.')
+  if (/unfinished order/.test(m) || error.code === '23505') return fail('This stone already has an unfinished order.')
+  if (/enquiry closed/.test(m)) return fail('This enquiry is already closed.')
+  if (/enquiry not found|not allowed/.test(m)) return fail('Enquiry not found.')
+  if (/stone not available|stone not found/.test(m)) return fail('This stone is not available for sale.')
+  return fail('Could not create the order.')
+}
+
+export async function cancelOrderCore(db: SupabaseClient, orderId: string): Promise<Result> {
+  const { error } = await db.rpc('admin_cancel_order', { order_id: orderId })
+  if (!error) return { ok: true }
+  if (/not cancellable/.test(error.message)) return fail('Only orders awaiting payment can be cancelled.')
+  if (/not found|not allowed/.test(error.message)) return fail('Order not found.')
+  return fail('Could not cancel the order.')
 }
 
 export async function releaseReservationCore(db: SupabaseClient, stoneId: string): Promise<Result> {
@@ -102,6 +104,7 @@ export async function createPrivateSupplierCore(
   const n = (name ?? '').trim()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || e.length > 200) return fail('Enter a valid email address.')
   if (!n || n.length > 200) return fail('Enter the supplier name.')
+  if (await findUserIdByEmail(svc, e)) return fail('An account with this email already exists')
   const { data, error } = await svc.auth.admin.inviteUserByEmail(e, {
     data: { role: 'seller', full_name: n }, redirectTo,
   })

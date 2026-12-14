@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { siteUrl } from '@/lib/collectors'
 import {
-  approveSellerCore, createOrderCore, createPrivateSupplierCore, markPayoutCore,
+  approveSellerCore, cancelOrderCore, createOrderCore, createPrivateSupplierCore, markPayoutCore,
   rejectStoneCore, releaseReservationCore, replyEnquiryCore, verifyStoneCore,
 } from '@/lib/admin'
 
@@ -69,4 +69,10 @@ export async function markPayout(orderId: string): Promise<Result> {
   await requireRole('admin')
   if (!isId(orderId)) return bad
   return run(['/admin/payments', '/seller', '/buyer', '/catalogue'], (db) => markPayoutCore(db, orderId))
+}
+
+export async function cancelOrder(orderId: string): Promise<Result> {
+  await requireRole('admin')
+  if (!isId(orderId)) return bad
+  return run(['/admin/payments', '/admin/enquiries', '/buyer', '/catalogue'], (db) => cancelOrderCore(db, orderId))
 }

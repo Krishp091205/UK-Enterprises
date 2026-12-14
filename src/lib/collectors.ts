@@ -42,7 +42,7 @@ export async function submitApplicationCore(client: SupabaseClient, input: Appli
   return { ok: true }
 }
 
-async function findUserIdByEmail(admin: SupabaseClient, email: string): Promise<string | null> {
+export async function findUserIdByEmail(admin: SupabaseClient, email: string): Promise<string | null> {
   for (let page = 1; ; page++) {
     const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 })
     if (error) throw error

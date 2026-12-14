@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { asUser, service, userId } from './helpers'
 import {
-  createOrderCore, markPayoutCore, releaseReservationCore, verifyStoneCore, rejectStoneCore, replyEnquiryCore,
+  cancelOrderCore, createOrderCore, createPrivateSupplierCore, markPayoutCore, releaseReservationCore, verifyStoneCore, rejectStoneCore, replyEnquiryCore,
 } from '../../src/lib/admin'
 
 async function setup(stoneStatus = 'verified') {
@@ -97,5 +97,39 @@ describe('stone checks and replies', () => {
     const { data: e } = await service().from('enquiries').select('status,admin_reply').eq('id', enqId).single()
     expect(e).toEqual({ status: 'replied', admin_reply: 'Available.' })
     expect(await replyEnquiryCore(buyer, enqId, 'hack')).toHaveProperty('error')
+  })
+})
+
+describe('cancelOrder', () => {
+  it('removes an awaiting order, frees the stone and allows a new order', async () => {
+    const { admin, stoneId, enqId } = await setup()
+    await createOrderCore(admin, enqId, 1000)
+    const svc = service()
+    const { data: o } = await svc.from('orders').select('id').eq('stone_id', stoneId).single()
+    expect(await cancelOrderCore(admin, o!.id)).toEqual({ ok: true })
+    expect((await svc.from('orders').select('id').eq('stone_id', stoneId)).data).toEqual([])
+    expect(await stoneStatus(stoneId)).toBe('verified')
+    await svc.from('enquiries').update({ status: 'open' }).eq('id', enqId)
+    expect(await createOrderCore(admin, enqId, 2000)).toEqual({ ok: true })
+  })
+  it('refuses a paid order and a non-admin', async () => {
+    const { admin, buyer, stoneId, enqId } = await setup()
+    await createOrderCore(admin, enqId, 1000)
+    const svc = service()
+    const { data: o } = await svc.from('orders').select('id').eq('stone_id', stoneId).single()
+    expect(await cancelOrderCore(buyer, o!.id)).toHaveProperty('error')
+    await svc.from('orders').update({ status: 'paid' }).eq('id', o!.id)
+    expect(await cancelOrderCore(admin, o!.id)).toHaveProperty('error')
+    expect((await svc.from('orders').select('id').eq('id', o!.id)).data).toHaveLength(1)
+  })
+})
+
+describe('createPrivateSupplier', () => {
+  it('refuses an email that already has an account', async () => {
+    await asUser('seller')
+    const { data } = await service().auth.admin.listUsers({ perPage: 1 })
+    const email = data.users[0].email!
+    expect(await createPrivateSupplierCore(service(), email, 'Dup', 'http://localhost:3000/set-password'))
+      .toEqual({ error: 'An account with this email already exists' })
   })
 })

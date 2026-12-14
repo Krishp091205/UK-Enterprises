@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/Button'
 import {
-  approveSeller, createOrder, createPrivateSupplier, markPayout, rejectStone,
+  approveSeller, cancelOrder, createOrder, createPrivateSupplier, markPayout, rejectStone,
   releaseReservation, replyEnquiry, verifyStone,
 } from './actions'
 
@@ -137,6 +137,16 @@ export function PayoutButton({ orderId, label }: { orderId: string; label: strin
   return (
     <div className="flex flex-col gap-1">
       <Button disabled={pending} onClick={() => run(() => markPayout(orderId))}>{label}</Button>
+      {msg}
+    </div>
+  )
+}
+
+export function CancelButton({ orderId }: { orderId: string }) {
+  const { run, pending, msg } = useRun()
+  return (
+    <div className="flex flex-col gap-1">
+      <Button variant="outline" disabled={pending} onClick={() => run(() => cancelOrder(orderId))}>Cancel order</Button>
       {msg}
     </div>
   )
