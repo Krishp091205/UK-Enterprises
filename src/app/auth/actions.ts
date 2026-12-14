@@ -22,7 +22,7 @@ export async function signIn(formData: FormData) {
 
 export async function signInDemo(formData: FormData) {
   const key = str(formData, 'account') as DemoKey
-  if (!demoEnabled() || !(key in DEMO_ACCOUNTS)) back('/login', 'Demo sign-in is not available.')
+  if (!demoEnabled() || !Object.hasOwn(DEMO_ACCOUNTS, key)) back('/login', 'Demo sign-in is not available.')
   const { email, password } = DEMO_ACCOUNTS[key]
   await signInAndGo(email, password)
 }

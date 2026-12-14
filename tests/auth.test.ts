@@ -14,4 +14,11 @@ describe('homeFor', () => {
   it('sends buyers to /catalogue', () => {
     expect(homeFor({ role: 'buyer', status: 'approved' })).toBe('/catalogue')
   })
+  it('sends any non-approved profile to /pending', () => {
+    expect(homeFor({ role: 'buyer', status: 'pending' })).toBe('/pending')
+    expect(homeFor({ role: 'seller', status: 'rejected' })).toBe('/pending')
+  })
+  it('sends approved admin to /admin', () => {
+    expect(homeFor({ role: 'admin', status: 'approved' })).toBe('/admin')
+  })
 })

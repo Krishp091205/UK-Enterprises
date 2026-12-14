@@ -14,8 +14,9 @@ export type Profile = {
 
 /** Where a signed-in user belongs. */
 export function homeFor(p: Pick<Profile, 'role' | 'status'>): string {
+  if (p.status !== 'approved') return '/pending'
   if (p.role === 'admin') return '/admin'
-  if (p.role === 'seller') return p.status === 'approved' ? '/seller' : '/pending'
+  if (p.role === 'seller') return '/seller'
   return '/catalogue'
 }
 
@@ -32,7 +33,15 @@ export async function requireRole(
   opts?: { tier?: 'collector' },
 ): Promise<Profile> {
   const profile = await getProfile()
-  if (!profile) redirect('/login')
+  if (!profile) {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    if (user) {
+      await supabase.auth.signOut()
+      redirect('/login?error=' + encodeURIComponent('Account setup incomplete — please sign up again.'))
+    }
+    redirect('/login')
+  }
   const roles = Array.isArray(role) ? role : [role]
   if (profile.status !== 'approved') redirect('/pending')
   if (!roles.includes(profile.role)) redirect(homeFor(profile))
