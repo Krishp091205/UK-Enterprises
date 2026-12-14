@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
 import { finishSetup } from './actions'
 import { Button } from '@/components/ui/Button'
@@ -10,25 +10,34 @@ export function SetPasswordForm() {
   const [ready, setReady] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  const started = useRef(false)
 
   useEffect(() => {
+    if (started.current) return
+    started.current = true
     const supabase = createClient()
-    let cancelled = false
     ;(async () => {
-      // Invite links land with ?code= (PKCE) or #access_token=... (implicit); the
-      // browser client detects the hash itself, so only the code needs exchanging.
-      const code = new URL(window.location.href).searchParams.get('code')
+      // Invite links land with ?code= (PKCE) or #access_token=... (implicit).
+      const url = new URL(window.location.href)
+      const hash = new URLSearchParams(url.hash.slice(1))
+      const at = hash.get('access_token')
+      const rt = hash.get('refresh_token')
+      if (at && rt) {
+        // Invite links use the implicit flow; @supabase/ssr's PKCE client does not read the hash.
+        const { error } = await supabase.auth.setSession({ access_token: at, refresh_token: rt })
+        if (error) setError('This invitation link is invalid or has expired.')
+        else window.history.replaceState(null, '', '/set-password')
+      }
+      const code = url.searchParams.get('code')
       if (code) {
         const { error } = await supabase.auth.exchangeCodeForSession(code)
-        if (error && !cancelled) setError('This invitation link is invalid or has expired.')
-        window.history.replaceState(null, '', '/set-password')
+        if (error) setError('This invitation link is invalid or has expired.')
+        else window.history.replaceState(null, '', '/set-password')
       }
       const { data } = await supabase.auth.getSession()
-      if (cancelled) return
       if (data.session) setReady(true)
       else setError((e) => e ?? 'This invitation link is invalid or has expired.')
     })()
-    return () => { cancelled = true }
   }, [])
 
   async function onSubmit(fd: FormData) {

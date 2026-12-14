@@ -52,35 +52,39 @@ async function findUserIdByEmail(admin: SupabaseClient, email: string): Promise<
   }
 }
 
-const siteUrl = () => process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'
+function siteUrl() {
+  const u = process.env.NEXT_PUBLIC_SITE_URL
+  if (u) return u
+  if (process.env.NODE_ENV === 'production') throw new Error('NEXT_PUBLIC_SITE_URL must be set in production')
+  return 'http://localhost:3000'
+}
+
+async function markProcessed(admin: SupabaseClient, id: string, status: 'approved' | 'rejected'): Promise<Result> {
+  const { data, error } = await admin
+    .from('collector_applications').update({ status }).eq('id', id).eq('status', 'pending').select('id')
+  if (error) return { error: 'Could not update application' }
+  return data?.length ? { ok: true } : { error: 'Already processed' }
+}
 
 /** Approve an application. `admin` must be a service-role client. */
 export async function approveApplicationCore(admin: SupabaseClient, id: string): Promise<Result> {
-  // Atomic claim: only one caller can move pending -> approved.
-  const { data: app } = await admin
-    .from('collector_applications')
-    .update({ status: 'approved' })
-    .eq('id', id)
-    .eq('status', 'pending')
-    .select('*')
-    .maybeSingle()
-  if (!app) return { error: 'Already processed' }
-
-  const revert = async (msg: string): Promise<Result> => {
-    await admin.from('collector_applications').update({ status: 'pending' }).eq('id', id)
-    return { error: msg }
-  }
+  const { data: app, error: re } = await admin.from('collector_applications').select('*').eq('id', id).maybeSingle()
+  if (re) return { error: 'Could not update application' }
+  if (!app) return { error: 'Application not found' }
+  if (app.status !== 'pending') return { error: 'Already processed' }
 
   try {
     const email = String(app.email).trim().toLowerCase()
-    const existingId = await findUserIdByEmail(admin, email)
-    let userId = existingId
-    if (!userId) {
+    let userId = await findUserIdByEmail(admin, email)
+    if (userId) {
+      const { data: prof } = await admin.from('profiles').select('role').eq('id', userId).maybeSingle()
+      if (prof && prof.role !== 'buyer') return { error: 'This email belongs to a seller or admin account' }
+    } else {
       const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
         data: { role: 'buyer', full_name: app.full_name, business_name: app.business_name },
         redirectTo: `${siteUrl()}/set-password`,
       })
-      if (error || !data.user) return await revert(error?.message ?? 'Could not send invite.')
+      if (error || !data.user) return { error: error?.message ?? 'Could not send invite.' }
       userId = data.user.id
     }
     const { data: updated, error: pe } = await admin
@@ -89,20 +93,16 @@ export async function approveApplicationCore(admin: SupabaseClient, id: string):
       .eq('id', userId)
       .eq('role', 'buyer')
       .select('id')
-    if (pe || !updated?.length) return await revert('Could not upgrade the account (is it a buyer account?).')
-    return { ok: true }
+    if (pe || !updated?.length) return { error: 'Could not upgrade the account' }
+    return await markProcessed(admin, id, 'approved')
   } catch (e) {
-    return await revert(e instanceof Error ? e.message : 'Approval failed.')
+    return { error: e instanceof Error ? e.message : 'Approval failed.' }
   }
 }
 
 export async function rejectApplicationCore(admin: SupabaseClient, id: string): Promise<Result> {
-  const { data } = await admin
-    .from('collector_applications')
-    .update({ status: 'rejected' })
-    .eq('id', id)
-    .eq('status', 'pending')
-    .select('id')
-    .maybeSingle()
-  return data ? { ok: true } : { error: 'Already processed' }
+  const { data, error } = await admin.from('collector_applications').select('id').eq('id', id).maybeSingle()
+  if (error) return { error: 'Could not update application' }
+  if (!data) return { error: 'Application not found' }
+  return markProcessed(admin, id, 'rejected')
 }

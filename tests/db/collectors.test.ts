@@ -63,6 +63,16 @@ describe('collector applications', () => {
     expect(p).toMatchObject({ role: 'buyer', buyer_tier: 'collector', status: 'approved' })
   })
 
+  it('email belonging to a seller leaves the application pending', async () => {
+    const seller = await asUser('seller')
+    const { data: { user } } = await seller.auth.getUser()
+    const id = await apply(user!.email!)
+    expect(await approveApplicationCore(service(), id)).toEqual({ error: 'This email belongs to a seller or admin account' })
+    const { data: a } = await service().from('collector_applications').select('status').eq('id', id).single()
+    expect(a!.status).toBe('pending')
+    expect(await approveApplicationCore(service(), randomUUID())).toEqual({ error: 'Application not found' })
+  })
+
   it('reject marks rejected and cannot be repeated or approved afterwards', async () => {
     const email = `rej-${randomUUID()}@test.local`
     const id = await apply(email)
