@@ -5,6 +5,8 @@ import { buttonClass } from '@/components/ui/Button'
 import { formatINR } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { getProfile } from '@/lib/auth'
+import { BuyerActions } from './BuyerActions'
 import { ownPaths, signPhotos } from '@/lib/stoneData'
 
 export const instant = false
@@ -22,6 +24,7 @@ export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
   if (!stone) notFound()
 
   const { data: { user } } = await supabase.auth.getUser()
+  const profile = user ? await getProfile() : null
   const photos = ownPaths(stone.photos as string[] | null, stone.seller_id)
   const urls = await signPhotos(photos)
   let certUrl: string | null = null
@@ -86,20 +89,15 @@ export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
             )}
           </div>
 
-          <div className="mt-8 flex flex-wrap gap-3">
-            {user ? (
-              <>
-                <button type="button" disabled title="Coming soon" className={`${buttonClass('outline')} cursor-not-allowed opacity-50`}>Enquire</button>
-                {!reserved && (
-                  <button type="button" disabled title="Coming soon" className={`${buttonClass()} cursor-not-allowed opacity-50`}>Reserve</button>
-                )}
-              </>
-            ) : (
-              <>
+          <div className="mt-8">
+            {!user ? (
+              <div className="flex flex-wrap gap-3">
                 <Link href="/login" className={buttonClass('outline')}>Enquire</Link>
                 {!reserved && <Link href="/login" className={buttonClass()}>Reserve</Link>}
-              </>
-            )}
+              </div>
+            ) : profile?.role === 'buyer' && profile.status === 'approved' ? (
+              <BuyerActions stoneId={stone.id} canReserve={!reserved} />
+            ) : null}
           </div>
         </div>
       </div>

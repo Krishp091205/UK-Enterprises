@@ -20,7 +20,7 @@ export async function Header() {
           <Link href="/apply" className={navLink}>Apply as collector</Link>
           {profile ? (
             <>
-              <Link href={homeFor(profile)} className={navLink}>My account</Link>
+              <Link href={profile.role === 'buyer' && profile.status === 'approved' ? '/buyer' : homeFor(profile)} className={navLink}>My account</Link>
               <form action={signOut}>
                 <button className={buttonClass('outline')}>Sign out</button>
               </form>
