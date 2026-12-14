@@ -27,10 +27,13 @@ function oneOf<T extends string>(list: readonly T[], v: string | null): T | unde
   return v !== null && (list as readonly string[]).includes(v) ? (v as T) : undefined
 }
 
-function num(v: string | null): number | undefined {
+const MAX_CARAT = 1000
+const MAX_PRICE = 1e12
+
+function num(v: string | null, max: number): number | undefined {
   if (v === null || v.trim() === '') return undefined
   const n = Number(v)
-  return Number.isFinite(n) && n >= 0 ? n : undefined
+  return Number.isFinite(n) && n >= 0 && n <= max ? n : undefined
 }
 
 export function parseFilters(params: URLSearchParams): StoneFilters {
@@ -38,10 +41,10 @@ export function parseFilters(params: URLSearchParams): StoneFilters {
   const category = oneOf(CATEGORIES, params.get('category'))
   const nature = oneOf(NATURES, params.get('nature'))
   const clarity = oneOf(CLARITY_GRADES, params.get('clarity'))
-  const minCarat = num(params.get('minCarat'))
-  const maxCarat = num(params.get('maxCarat'))
-  const minPrice = num(params.get('minPrice'))
-  const maxPrice = num(params.get('maxPrice'))
+  const minCarat = num(params.get('minCarat'), MAX_CARAT)
+  const maxCarat = num(params.get('maxCarat'), MAX_CARAT)
+  const minPrice = num(params.get('minPrice'), MAX_PRICE)
+  const maxPrice = num(params.get('maxPrice'), MAX_PRICE)
   if (category) f.category = category
   if (nature) f.nature = nature
   if (clarity) f.clarity = clarity

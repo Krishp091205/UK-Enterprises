@@ -27,3 +27,8 @@ export async function signPhotos(paths: string[], expiresIn = 600): Promise<Map<
   for (const row of data ?? []) if (row.path && row.signedUrl) out.set(row.path, row.signedUrl)
   return out
 }
+
+/** Keeps only paths inside the stone's seller folder (defence in depth against path hijack). */
+export function ownPaths(paths: string[] | null | undefined, sellerId: string): string[] {
+  return (paths ?? []).filter((p) => p.startsWith(`${sellerId}/`))
+}

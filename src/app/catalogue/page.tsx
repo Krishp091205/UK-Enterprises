@@ -4,7 +4,7 @@ import { StoneCard } from '@/components/StoneCard'
 import { buttonClass } from '@/components/ui/Button'
 import { createClient } from '@/lib/supabase/server'
 import { parseFilters } from '@/lib/stones'
-import { CARD_COLUMNS, signPhotos, type StoneCard as Stone } from '@/lib/stoneData'
+import { CARD_COLUMNS, ownPaths, signPhotos, type StoneCard as Stone } from '@/lib/stoneData'
 
 export const instant = false
 
@@ -15,7 +15,7 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
   const f = parseFilters(params)
 
   const supabase = await createClient() // RLS decides which tiers are visible
-  let q = supabase.from('stones').select(CARD_COLUMNS)
+  let q = supabase.from('stones').select(`${CARD_COLUMNS},seller_id`).in('status', ['verified', 'reserved'])
   if (f.category) q = q.eq('category', f.category)
   if (f.nature) q = q.eq('nature', f.nature)
   if (f.clarity) q = q.eq('clarity', f.clarity)
@@ -29,7 +29,9 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
     : f.sort === 'carat_desc' ? q.order('carat', { ascending: false })
     : q.order('created_at', { ascending: false })
   const { data, error } = await q
-  const stones = (data ?? []) as unknown as Stone[]
+  // seller_id is used here only to vet storage paths; it is stripped before rendering.
+  const rows = (data ?? []) as unknown as (Stone & { seller_id: string })[]
+  const stones: Stone[] = rows.map(({ seller_id, photos, ...rest }) => ({ ...rest, photos: ownPaths(photos, seller_id) }))
 
   const firstPhotos = stones.map((s) => s.photos?.[0]).filter((p): p is string => !!p)
   const urls = await signPhotos(firstPhotos)

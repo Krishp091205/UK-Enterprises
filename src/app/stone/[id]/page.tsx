@@ -5,25 +5,29 @@ import { buttonClass } from '@/components/ui/Button'
 import { formatINR } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { signPhotos } from '@/lib/stoneData'
+import { ownPaths, signPhotos } from '@/lib/stoneData'
 
 export const instant = false
 
 const COLUMNS =
-  'id,title,tier,category,nature,carat,clarity,colour,cut,price_inr,photos,certificate_path,status,seller_label'
+  'seller_id,id,title,tier,category,nature,carat,clarity,colour,cut,price_inr,photos,certificate_path,status,seller_label'
 
 export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
   const { id } = await params
   const supabase = await createClient() // RLS: collector-tier rows are invisible to non-collectors
-  const { data: stone } = await supabase.from('stones').select(COLUMNS).eq('id', id).maybeSingle()
+  const { data: stone, error } = await supabase
+    .from('stones').select(COLUMNS).eq('id', id).in('status', ['verified', 'reserved']).maybeSingle()
+  // An invalid uuid is a "not found"; any other error is a real failure.
+  if (error && error.code !== '22P02') throw new Error('Could not load stone')
   if (!stone) notFound()
 
   const { data: { user } } = await supabase.auth.getUser()
-  const photos = (stone.photos ?? []) as string[]
+  const photos = ownPaths(stone.photos as string[] | null, stone.seller_id)
   const urls = await signPhotos(photos)
   let certUrl: string | null = null
-  if (user && stone.certificate_path) {
-    const { data } = await createAdminClient().storage.from('certificates').createSignedUrl(stone.certificate_path, 60)
+  const certPath = ownPaths(stone.certificate_path ? [stone.certificate_path] : [], stone.seller_id)[0]
+  if (user && certPath) {
+    const { data } = await createAdminClient().storage.from('certificates').createSignedUrl(certPath, 60)
     certUrl = data?.signedUrl ?? null
   }
 

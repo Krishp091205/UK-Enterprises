@@ -27,3 +27,11 @@ describe('parseFilters', () => {
     expect(CLARITY_GRADES).toHaveLength(11)
   })
 })
+
+describe('parseFilters caps', () => {
+  it('drops absurdly large values', () => {
+    expect(parseFilters(p('maxCarat=1001&maxPrice=1e13&minCarat=1000&minPrice=1000000000000'))).toEqual({
+      sort: 'newest', minCarat: 1000, minPrice: 1e12,
+    })
+  })
+})

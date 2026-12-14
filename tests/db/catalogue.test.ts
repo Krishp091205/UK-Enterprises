@@ -29,3 +29,21 @@ describe('catalogue visibility and seller label', () => {
     expect(o?.price_inr).toBeNull()
   })
 })
+
+describe('stone storage paths', () => {
+  it('rejects paths outside the seller folder', async () => {
+    const a = await asUser('seller')
+    const b = await asUser('seller')
+    const aid = await userId(a)
+    const bid = await userId(b)
+    const base = { seller_id: aid, title: 'path-test', category: 'gem', nature: 'natural', carat: 1, clarity: 'VS1' }
+    const bad = await a.from('stones').insert({ ...base, certificate_path: `${bid}/cert.pdf` })
+    expect(bad.error).not.toBeNull()
+    const badPhoto = await a.from('stones').insert({ ...base, photos: [`${bid}/p.jpg`] })
+    expect(badPhoto.error).not.toBeNull()
+    const ok = await a.from('stones').insert({ ...base, certificate_path: `${aid}/cert.pdf`, photos: [`${aid}/p.jpg`] }).select('id').single()
+    expect(ok.error).toBeNull()
+    const upd = await a.from('stones').update({ certificate_path: `${bid}/cert.pdf` }).eq('id', ok.data!.id)
+    expect(upd.error).not.toBeNull()
+  })
+})
