@@ -73,7 +73,7 @@ export function NewStoneForm() {
           </select>
         </div>
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="nature" className="text-sm text-stone">Origin type</label>
+          <label htmlFor="nature" className="text-sm text-stone">Type</label>
           <select id="nature" name="nature" defaultValue="natural" className={select}>
             {NATURES.map((n) => <option key={n} value={n}>{natLabel[n]}</option>)}
           </select>

@@ -163,7 +163,7 @@ describe('seller_orders view', () => {
 describe('storage', () => {
   it('certificate download by open buyer without signed URL is denied', async () => {
     const path = `${sellerId}/cert-${Date.now()}.pdf`
-    const up = await service().storage.from('certificates').upload(path, new Blob(['%PDF-1.4 test']), { contentType: 'application/pdf' })
+    const up = await service().storage.from('certificates').upload(path, new Blob(['%PDF-1.4 test'], { type: 'application/pdf' }), { contentType: 'application/pdf' })
     expect(up.error).toBeNull()
     const dl = await buyer.storage.from('certificates').download(path)
     expect(dl.error).not.toBeNull()
@@ -173,7 +173,7 @@ describe('storage', () => {
   })
   it('stone-photos is private: buyers cannot list or download, owner can', async () => {
     const path = `${sellerId}/p-${Date.now()}.png`
-    await service().storage.from('stone-photos').upload(path, new Blob(['x']), { contentType: 'image/png' })
+    await service().storage.from('stone-photos').upload(path, new Blob(['x'], { type: 'image/png' }), { contentType: 'image/png' })
     expect((await buyer.storage.from('stone-photos').download(path)).error).not.toBeNull()
     const l = await buyer.storage.from('stone-photos').list(sellerId)
     expect(l.data ?? []).toEqual([])

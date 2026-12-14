@@ -19,7 +19,7 @@ export type NewStone = {
 }
 
 function safePath(p: string, uid: string) {
-  return p.startsWith(`${uid}/`) && !p.includes('..') && p.length <= 300
+  return p.startsWith(`${uid}/`) && !p.includes('..') && !p.endsWith('/') && p.length <= 300
 }
 
 /** Trust-boundary validation of the add-stone form. */

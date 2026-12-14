@@ -55,3 +55,18 @@ describe('stone storage paths', () => {
     expect((await a.from('stones').insert({ ...base, certificate_path: `${aid}/../x/c.pdf` })).error).not.toBeNull()
   })
 })
+
+describe('bucket limits', () => {
+  it('refuses wrong type and oversize uploads', async () => {
+    const a = await asUser('seller')
+    const id = await userId(a)
+    const txt = await a.storage.from('stone-photos').upload(`${id}/x.txt`, new Blob(['hi'], { type: 'text/plain' }), { contentType: 'text/plain' })
+    expect(txt.error).not.toBeNull()
+    const big = await a.storage.from('stone-photos').upload(`${id}/big.png`, new Blob([new Uint8Array(5 * 1024 * 1024 + 1)], { type: 'image/png' }), { contentType: 'image/png' })
+    expect(big.error).not.toBeNull()
+    const cert = await a.storage.from('certificates').upload(`${id}/c.png`, new Blob(['x'], { type: 'image/png' }), { contentType: 'image/png' })
+    expect(cert.error).not.toBeNull()
+    const ok = await a.storage.from('certificates').upload(`${id}/c.pdf`, new Blob(['%PDF-1.4'], { type: 'application/pdf' }), { contentType: 'application/pdf' })
+    expect(ok.error).toBeNull()
+  })
+})
