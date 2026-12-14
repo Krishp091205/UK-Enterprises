@@ -1,0 +1,72 @@
+'use server'
+
+import { revalidatePath } from 'next/cache'
+import { requireRole } from '@/lib/auth'
+import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { siteUrl } from '@/lib/collectors'
+import {
+  approveSellerCore, createOrderCore, createPrivateSupplierCore, markPayoutCore,
+  rejectStoneCore, releaseReservationCore, replyEnquiryCore, verifyStoneCore,
+} from '@/lib/admin'
+
+type Result = { ok: true } | { error: string }
+const bad = { error: 'Invalid request.' } as const
+const isId = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f-]{36}$/i.test(v)
+
+async function run(paths: string[], fn: (db: Awaited<ReturnType<typeof createClient>>) => Promise<Result>): Promise<Result> {
+  await requireRole('admin')
+  const r = await fn(await createClient())
+  for (const p of paths) revalidatePath(p)
+  return r
+}
+
+export async function approveSeller(id: string, approve: boolean = true): Promise<Result> {
+  await requireRole('admin')
+  if (!isId(id)) return bad
+  return run(['/admin/users'], (db) => approveSellerCore(db, id, approve !== false))
+}
+
+export async function createPrivateSupplier(email: string, name: string): Promise<Result> {
+  await requireRole('admin')
+  if (typeof email !== 'string' || typeof name !== 'string') return bad
+  const r = await createPrivateSupplierCore(createAdminClient(), email, name, `${siteUrl()}/set-password`)
+  revalidatePath('/admin/users')
+  return r
+}
+
+export async function verifyStone(id: string, tier: string, note: string): Promise<Result> {
+  await requireRole('admin')
+  if (!isId(id) || typeof tier !== 'string') return bad
+  return run(['/admin/checks', '/catalogue'], (db) => verifyStoneCore(db, id, tier, typeof note === 'string' ? note : null))
+}
+
+export async function rejectStone(id: string, note: string): Promise<Result> {
+  await requireRole('admin')
+  if (!isId(id) || typeof note !== 'string') return bad
+  return run(['/admin/checks'], (db) => rejectStoneCore(db, id, note))
+}
+
+export async function replyEnquiry(id: string, text: string): Promise<Result> {
+  await requireRole('admin')
+  if (!isId(id) || typeof text !== 'string') return bad
+  return run(['/admin/enquiries', '/buyer'], (db) => replyEnquiryCore(db, id, text))
+}
+
+export async function createOrder(enquiryId: string, amountInr: number): Promise<Result> {
+  await requireRole('admin')
+  if (!isId(enquiryId) || typeof amountInr !== 'number') return bad
+  return run(['/admin/enquiries', '/admin/payments', '/buyer', '/catalogue'], (db) => createOrderCore(db, enquiryId, amountInr))
+}
+
+export async function releaseReservation(stoneId: string): Promise<Result> {
+  await requireRole('admin')
+  if (!isId(stoneId)) return bad
+  return run(['/admin/enquiries', '/catalogue', '/buyer'], (db) => releaseReservationCore(db, stoneId))
+}
+
+export async function markPayout(orderId: string): Promise<Result> {
+  await requireRole('admin')
+  if (!isId(orderId)) return bad
+  return run(['/admin/payments', '/seller', '/buyer', '/catalogue'], (db) => markPayoutCore(db, orderId))
+}

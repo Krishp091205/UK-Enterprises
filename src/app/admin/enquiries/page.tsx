@@ -1,0 +1,71 @@
+import { formatINR } from '@/lib/format'
+import { createClient } from '@/lib/supabase/server'
+import { EnquiryControls, ReleaseButton } from '../AdminControls'
+
+export const instant = false
+
+type E = {
+  id: string; message: string; admin_reply: string | null; status: string; created_at: string
+  buyer: { full_name: string | null; business_name: string | null } | null
+  stone: { id: string; title: string; price_inr: number | null; status: string } | null
+}
+
+const fmt = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+
+export default async function EnquiriesPage() {
+  const supabase = await createClient()
+  const [{ data }, { data: reserved }, { data: unfinished }] = await Promise.all([
+    supabase.from('enquiries')
+      .select('id,message,admin_reply,status,created_at,buyer:profiles(full_name,business_name),stone:stones(id,title,price_inr,status)')
+      .in('status', ['open', 'replied']).order('created_at', { ascending: false }),
+    supabase.from('stones').select('id,title').eq('status', 'reserved').order('title'),
+    supabase.from('orders').select('stone_id').neq('status', 'paid_out'),
+  ])
+  const enquiries = (data ?? []) as unknown as E[]
+  const held = new Set((unfinished ?? []).map((o) => o.stone_id as string))
+  return (
+    <section className="mx-auto w-full max-w-6xl px-6 py-12">
+      <h1 className="font-display text-4xl font-semibold">Enquiries ({enquiries.length})</h1>
+      {enquiries.length === 0 ? (
+        <p className="mt-6 border border-line px-6 py-10 text-stone">No open enquiries.</p>
+      ) : (
+        <ul className="mt-6 flex flex-col gap-5">
+          {enquiries.map((e) => {
+            const sellable = e.stone && (e.stone.status === 'verified' || e.stone.status === 'reserved') && !held.has(e.stone.id)
+            return (
+              <li key={e.id} className="border border-line bg-vault p-5">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                  <h2 className="font-display text-2xl font-semibold">{e.stone?.title ?? 'Removed stone'}</h2>
+                  <span className="text-xs text-stone">{fmt(e.created_at)} · {e.status === 'replied' ? 'Replied' : 'Open'}</span>
+                </div>
+                <p className="mt-1 text-sm text-stone">
+                  {e.buyer?.full_name ?? 'Unnamed buyer'}{e.buyer?.business_name ? `, ${e.buyer.business_name}` : ''}
+                  {' '}· Listed at {formatINR(e.stone?.price_inr ?? null)}
+                </p>
+                <p className="mt-3 border-l-2 border-line pl-3">{e.message}</p>
+                {sellable ? (
+                  <div className="mt-5"><EnquiryControls id={e.id} price={e.stone!.price_inr} hasOrderPrice={e.stone!.price_inr !== null} current={e.admin_reply} /></div>
+                ) : (
+                  <p className="mt-4 text-sm text-stone">
+                    {e.stone && held.has(e.stone.id) ? 'This stone already has an unfinished order.' : 'This stone is not available for sale.'}
+                  </p>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      <h2 className="mt-14 font-display text-2xl font-semibold">Reserved stones</h2>
+      <ul className="mt-3 divide-y divide-line border border-line">
+        {(reserved ?? []).length === 0 && <li className="px-4 py-6 text-stone">No stones are reserved.</li>}
+        {(reserved ?? []).map((s) => (
+          <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+            <span>{s.title}</span>
+            {held.has(s.id) ? <span className="text-sm text-stone">Has an unfinished order</span> : <ReleaseButton stoneId={s.id} />}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
