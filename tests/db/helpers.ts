@@ -53,3 +53,17 @@ export async function userId(c: SupabaseClient): Promise<string> {
   const { data } = await c.auth.getUser()
   return data.user!.id
 }
+
+/** A freshly signed-up seller, left in the default pending state. */
+export async function pendingSeller(): Promise<SupabaseClient> {
+  const email = `pending-${randomUUID()}@test.local`
+  const password = 'Test-pass-123!'
+  const { error } = await service().auth.admin.createUser({
+    email, password, email_confirm: true, user_metadata: { role: 'seller' },
+  })
+  if (error) throw error
+  const c = createClient(URL, ANON, opts)
+  const { error: se } = await c.auth.signInWithPassword({ email, password })
+  if (se) throw se
+  return c
+}

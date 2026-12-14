@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeAll } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { asUser, service, userId } from './helpers'
+import { asUser, pendingSeller, service, userId } from './helpers'
 
 let anon: SupabaseClient, buyer: SupabaseClient, collector: SupabaseClient
 let seller: SupabaseClient, admin: SupabaseClient
@@ -171,11 +171,18 @@ describe('storage', () => {
     const signed = await service().storage.from('certificates').createSignedUrl(path, 60)
     expect(signed.data?.signedUrl).toBeTruthy()
   })
-  it('stone-photos readable by authenticated, not anon', async () => {
+  it('stone-photos is private: buyers cannot list or download, owner can', async () => {
     const path = `${sellerId}/p-${Date.now()}.png`
     await service().storage.from('stone-photos').upload(path, new Blob(['x']), { contentType: 'image/png' })
-    expect((await buyer.storage.from('stone-photos').download(path)).error).toBeNull()
+    expect((await buyer.storage.from('stone-photos').download(path)).error).not.toBeNull()
+    const l = await buyer.storage.from('stone-photos').list(sellerId)
+    expect(l.data ?? []).toEqual([])
     expect((await anon.storage.from('stone-photos').download(path)).error).not.toBeNull()
+    expect((await seller.storage.from('stone-photos').download(path)).error).toBeNull()
+    expect((await admin.storage.from('stone-photos').download(path)).error).toBeNull()
+    const ps = await pendingSeller()
+    expect((await ps.storage.from('stone-photos').download(path)).error).not.toBeNull()
+    expect((await ps.storage.from('stone-photos').list(sellerId)).data ?? []).toEqual([])
   })
 })
 
@@ -191,5 +198,80 @@ describe('schema', () => {
       "select count(*) from information_schema.columns where table_schema='public' and table_name='stones'"
     ]).toString().trim()
     expect(Number(out)).toBeGreaterThan(10)
+  })
+})
+
+describe('review fixes', () => {
+  it('buyer cannot insert enquiry with reply or non-open status', async () => {
+    const buyerId = await userId(buyer)
+    const base = { stone_id: ids.open, buyer_id: buyerId, message: 'hi' }
+    expect((await buyer.from('enquiries').insert({ ...base, status: 'replied' })).error).not.toBeNull()
+    expect((await buyer.from('enquiries').insert({ ...base, admin_reply: 'x' })).error).not.toBeNull()
+    expect((await buyer.from('enquiries').insert(base)).error).toBeNull()
+  })
+
+  it('reservation limit is 3 per buyer', async () => {
+    const b = await asUser('open_buyer')
+    for (let i = 0; i < 3; i++) {
+      const id = await mkStone('open', 'verified', `lim ${i}`)
+      expect((await b.rpc('reserve_stone', { stone: id })).error).toBeNull()
+    }
+    const id4 = await mkStone('open', 'verified', 'lim 4')
+    const r = await b.rpc('reserve_stone', { stone: id4 })
+    expect(r.error?.message).toContain('reservation limit reached')
+    const { data } = await service().from('stones').select('status').eq('id', id4).single()
+    expect(data!.status).toBe('verified')
+  })
+
+  it('security definer functions pin search_path with pg_temp', () => {
+    const out = execFileSync('docker', ['exec', 'supabase_db_UK-Enterprises', 'psql', '-U', 'postgres', '-tAc',
+      "select p.proname from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.prosecdef and not coalesce(p.proconfig::text,'') like '%search_path=public, pg_temp%'"
+    ]).toString().trim()
+    expect(out).toBe('')
+  })
+
+  it('seller_label gives the right label for private and open sellers', async () => {
+    const { data: u } = await service().auth.admin.createUser({
+      email: `priv-${Date.now()}@test.local`, password: 'Test-pass-123!', email_confirm: true,
+      user_metadata: { role: 'seller' },
+    })
+    await service().from('profiles').update({ seller_kind: 'private', status: 'approved' }).eq('id', u.user!.id)
+    const { data: ps, error: pe } = await service().from('stones')
+      .insert({ seller_id: u.user!.id, title: 'private', tier: 'open', status: 'verified', category: 'gem', nature: 'natural', carat: 1 })
+      .select('id').single()
+    expect(pe).toBeNull()
+    const priv = await buyer.from('stones').select('id, seller_label').eq('id', ps!.id).single()
+    expect(priv.error).toBeNull()
+    expect(priv.data!.seller_label).toBe('UK Enterprises Collection')
+    const open = await buyer.from('stones').select('id, seller_label').eq('id', ids.open).single()
+    expect(open.data!.seller_label).toBe('Verified seller')
+  })
+
+  it('rejected stone returns to pending_check when the owner edits it', async () => {
+    const id = await mkStone('open', 'rejected', 'resubmit')
+    const { error } = await seller.from('stones').update({ title: 'resubmit v2' }).eq('id', id)
+    expect(error).toBeNull()
+    const { data } = await service().from('stones').select('status,title').eq('id', id).single()
+    expect(data).toEqual({ status: 'pending_check', title: 'resubmit v2' })
+  })
+
+  it('pending seller cannot insert a stone', async () => {
+    const ps = await pendingSeller()
+    const { error } = await ps.from('stones').insert({
+      seller_id: await userId(ps), title: 'x', category: 'gem', nature: 'natural', carat: 1,
+    })
+    expect(error).not.toBeNull()
+  })
+
+  it('seller cannot update a verified stone', async () => {
+    await seller.from('stones').update({ title: 'hacked' }).eq('id', ids.open)
+    const { data } = await service().from('stones').select('title').eq('id', ids.open).single()
+    expect(data!.title).toBe('open verified')
+  })
+
+  it('service role can still update guarded columns', async () => {
+    const id = await mkStone('open', 'pending_check', 'svc')
+    const { error } = await service().from('stones').update({ status: 'verified', tier: 'collector' }).eq('id', id)
+    expect(error).toBeNull()
   })
 })
