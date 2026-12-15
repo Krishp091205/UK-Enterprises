@@ -11,14 +11,10 @@ export async function sendEnquiry(stoneId: string, message: string): Promise<Res
   const text = (message ?? '').trim()
   if (text.length < 1 || text.length > 1000) return { error: 'Write a message of 1 to 1000 characters.' }
   const supabase = await createClient()
-  // One open enquiry per stone and buyer, so a buyer cannot flood the admin list.
-  // shortcut: check-then-insert can race on a double click, upgrade to a partial unique index if repeats show up.
-  const { count, error: countError } = await supabase.from('enquiries').select('id', { count: 'exact', head: true })
-    .eq('stone_id', stoneId).eq('buyer_id', profile.id).eq('kind', 'enquiry').eq('status', 'open')
-  if (countError) return { error: 'Your enquiry could not be sent. Please try again.' }
-  if (count) return { error: 'You already asked about this stone. We will reply in your account, and you can write again after that.' }
   // RLS: buyer_id must be the caller, status open, no admin reply.
   const { error } = await supabase.from('enquiries').insert({ stone_id: stoneId, buyer_id: profile.id, message: text })
+  // 23505: the database allows one open enquiry per stone and buyer (migration 0016).
+  if (error?.code === '23505') return { error: 'You already asked about this stone. We will reply in your account, and you can write again after that.' }
   if (error) return { error: 'Your enquiry could not be sent. Please try again.' }
   revalidatePath('/buyer')
   return { ok: true }
