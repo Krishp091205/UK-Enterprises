@@ -97,7 +97,7 @@ export function NewStoneForm() {
         <input id="photoFiles" name="photoFiles" type="file" multiple accept="image/jpeg,image/png,image/webp" className="text-sm text-stone file:mr-4 file:rounded-sm file:border file:border-line file:bg-vault file:px-3 file:py-2 file:text-ivory" />
       </div>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="certFile" className="text-sm text-stone">Certificate (PDF, 10 MB). Buyers never see this file.</label>
+        <label htmlFor="certFile" className="text-sm text-stone">Certificate (PDF, 10 MB). Approved buyers can view it through a short-lived link; it is never public.</label>
         <input id="certFile" name="certFile" type="file" accept="application/pdf" className="text-sm text-stone file:mr-4 file:rounded-sm file:border file:border-line file:bg-vault file:px-3 file:py-2 file:text-ivory" />
       </div>
       <Button type="submit" disabled={pending} className="mt-2 self-start">{pending ? 'Uploading and saving…' : 'Submit for factory check'}</Button>

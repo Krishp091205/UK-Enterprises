@@ -30,12 +30,18 @@ export async function signInDemo(formData: FormData) {
 export async function signUp(formData: FormData) {
   const role = str(formData, 'role') === 'seller' ? 'seller' : 'buyer'
   const password = String(formData.get('password') ?? '')
-  if (password.length < 8) back('/signup', 'Password must be at least 8 characters.')
+  const email = str(formData, 'email')
+  const fullName = str(formData, 'full_name')
+  const businessName = str(formData, 'business_name')
+  if (password.length < 8 || password.length > 72) back('/signup', 'Password must be 8 to 72 characters.')
+  if (!email || email.length > 200) back('/signup', 'Enter a valid email address.')
+  if (!fullName || fullName.length > 200) back('/signup', 'Enter your full name (up to 200 characters).')
+  if (businessName.length > 200) back('/signup', 'Business name must be up to 200 characters.')
   const supabase = await createClient()
   const { data, error } = await supabase.auth.signUp({
-    email: str(formData, 'email'),
+    email,
     password,
-    options: { data: { role, full_name: str(formData, 'full_name'), business_name: str(formData, 'business_name') } },
+    options: { data: { role, full_name: fullName, business_name: businessName } },
   })
   if (error) back('/signup', error.message)
   if (!data.session) redirect('/login?notice=' + encodeURIComponent('Check your email to confirm your account, then log in.'))
