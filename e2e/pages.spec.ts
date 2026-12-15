@@ -23,3 +23,30 @@ for (const [account, home] of [['buyer', '/catalogue'], ['seller', '/seller'], [
     await expect(page).toHaveURL(new RegExp(`${home}$`))
   })
 }
+
+async function logIn(page: import('@playwright/test').Page, account: string) {
+  await page.goto('/login')
+  await page.getByLabel('Email').fill(`${account}@demo.uke`)
+  await page.getByLabel('Password').fill('Demo@12345')
+  await page.getByRole('button', { name: 'Log in' }).click()
+}
+
+test('signing out on one device leaves the same account signed in elsewhere', async ({ browser }) => {
+  const [a, b] = [await browser.newContext(), await browser.newContext()]
+  const [pa, pb] = [await a.newPage(), await b.newPage()]
+  await logIn(pa, 'buyer')
+  await logIn(pb, 'buyer')
+  await pa.getByRole('button', { name: 'Sign out' }).click()
+  await expect(pa).toHaveURL(/\/$/)
+  await pb.goto('/buyer')
+  await expect(pb).toHaveURL(/\/buyer$/)
+})
+
+test('logging in as another account switches accounts cleanly', async ({ page }) => {
+  await logIn(page, 'buyer')
+  await expect(page).toHaveURL(/\/catalogue$/)
+  await logIn(page, 'seller')
+  await expect(page).toHaveURL(/\/seller$/)
+  await page.goto('/buyer')
+  await expect(page).toHaveURL(/\/seller$/)
+})

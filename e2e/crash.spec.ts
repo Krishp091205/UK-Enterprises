@@ -1,0 +1,30 @@
+import { expect, test } from '@playwright/test'
+import { demoCookie } from './auth'
+
+// No browser needed: bad links and odd input must give a page or a not-found, never the error page.
+const Z = '00000000-0000-0000-0000-000000000000'
+const BAD_IDS = ['abc', Z, '%27%3B--', 'x'.repeat(500), '..%2F..%2Fadmin', '%00']
+const URLS = [
+  ...BAD_IDS.flatMap((b) => [`/stone/${b}`, `/pay/${b}`, `/seller/${b}/edit`]),
+  ...['abc', '-1', '0', '1.5', '99999999999999999999', '%00'].flatMap((p) =>
+    ['/catalogue', '/admin/users', '/admin/enquiries', '/admin/payments'].map((u) => `${u}?page=${p}`)),
+  '/catalogue?min_carat=abc&max_carat=-5&min_price=1e999&sort=drop',
+  '/catalogue?clarity=' + 'Z'.repeat(2000),
+  '/login?error=' + 'A'.repeat(5000),
+  '/login?error=a&error=b',
+  '/signup?error=%3Cscript%3Ealert(1)%3C%2Fscript%3E',
+  '/set-password?code=bad',
+]
+
+for (const who of ['anon', 'buyer', 'seller', 'admin']) {
+  test(`${who}: bad links and input never crash a page`, async ({ request }) => {
+    const cookie = who === 'anon' ? undefined : await demoCookie(who)
+    for (const url of URLS) {
+      const r = await request.get(url, { headers: cookie ? { cookie } : {}, maxRedirects: 0 })
+      const html = await r.text()
+      expect(r.status(), url).toBeLessThan(500)
+      expect(html, url).not.toContain('This page could not be loaded')
+      expect(html, url).not.toContain('<script>alert(1)')
+    }
+  })
+}
