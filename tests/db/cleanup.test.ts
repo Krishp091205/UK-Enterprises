@@ -48,6 +48,17 @@ describe('seller file clean-up', () => {
     expect((await service().storage.from('certificates').exists(unused)).data).toBe(false)
     expect((await service().storage.from('certificates').exists(used)).data).toBe(true)
   })
+
+  it('after an edit swaps the certificate, the old file can be deleted', async () => {
+    const [oldCert, newCert] = [`${sellerId}/${randomUUID()}.pdf`, `${sellerId}/${randomUUID()}.pdf`]
+    for (const p of [oldCert, newCert]) expect((await seller.storage.from('certificates').upload(p, pdf)).error).toBeNull()
+    const id = await stone('rejected', oldCert)
+    const upd = await seller.from('stones').update({ certificate_path: newCert }).eq('id', id).in('status', ['pending_check', 'rejected']).select('status')
+    expect(upd.data?.[0]?.status).toBe('pending_check') // editing a rejected stone resubmits it
+    await seller.storage.from('certificates').remove([oldCert, newCert])
+    expect((await service().storage.from('certificates').exists(oldCert)).data).toBe(false)
+    expect((await service().storage.from('certificates').exists(newCert)).data).toBe(true)
+  })
 })
 
 describe('collector applications and lookups', () => {
