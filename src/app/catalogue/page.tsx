@@ -8,14 +8,17 @@ import { CARD_COLUMNS, ownPaths, signPhotos, type StoneCard as Stone } from '@/l
 
 export const instant = false
 
+const PAGE_SIZE = 48
+
 export default async function CataloguePage({ searchParams }: PageProps<'/catalogue'>) {
   const raw = await searchParams
   const params = new URLSearchParams()
   for (const [k, v] of Object.entries(raw)) if (typeof v === 'string') params.set(k, v)
   const f = parseFilters(params)
+  const page = Math.min(1000, Math.max(1, Math.floor(Number(params.get('page'))) || 1))
 
   const supabase = await createClient() // RLS decides which tiers are visible
-  let q = supabase.from('stones').select(`${CARD_COLUMNS},seller_id`).in('status', ['verified', 'reserved'])
+  let q = supabase.from('stones').select(`${CARD_COLUMNS},seller_id`, { count: 'exact' }).in('status', ['verified', 'reserved'])
   if (f.category) q = q.eq('category', f.category)
   if (f.nature) q = q.eq('nature', f.nature)
   if (f.clarity) q = q.eq('clarity', f.clarity)
@@ -28,7 +31,19 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
     : f.sort === 'price_desc' ? q.order('price_inr', { ascending: false, nullsFirst: false })
     : f.sort === 'carat_desc' ? q.order('carat', { ascending: false })
     : q.order('created_at', { ascending: false })
-  const { data, error } = await q
+  q = q.order('id') // tie-break so pages never repeat or skip a stone
+  const res = await q.range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1)
+  // PGRST103: the page is past the last stone; show it as empty, not as a load error.
+  const error = res.error?.code === 'PGRST103' ? null : res.error
+  const data = error ? null : res.data
+  const total = res.count ?? 0
+  const pageHref = (n: number) => {
+    const next = new URLSearchParams(params)
+    if (n > 1) next.set('page', String(n))
+    else next.delete('page')
+    const qs = next.toString()
+    return qs ? `/catalogue?${qs}` : '/catalogue'
+  }
   // seller_id is used here only to vet storage paths; it is stripped before rendering.
   const rows = (data ?? []) as unknown as (Stone & { seller_id: string })[]
   const stones: Stone[] = rows.map(({ seller_id, photos, ...rest }) => ({ ...rest, photos: ownPaths(photos, seller_id) }))
@@ -45,7 +60,7 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
         </p>
       </header>
       <Filters filters={f} />
-      <p className="mt-8 mb-5 text-sm text-stone">{stones.length} {stones.length === 1 ? 'stone' : 'stones'}</p>
+      <p className="mt-8 mb-5 text-sm text-stone">{total} {total === 1 ? 'stone' : 'stones'}</p>
       {error ? (
         <p role="alert" className="border border-ruby p-6 text-ruby">The catalogue could not be loaded. Try again in a moment.</p>
       ) : stones.length === 0 ? (
@@ -60,6 +75,13 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
             <StoneCard key={s.id} stone={s} photoUrl={s.photos?.[0] ? urls.get(s.photos[0]) : undefined} />
           ))}
         </ul>
+      )}
+      {(page > 1 || page * PAGE_SIZE < total) && (
+        <nav aria-label="Catalogue pages" className="mt-10 flex items-center justify-between gap-4 text-sm">
+          {page > 1 ? <Link href={pageHref(page - 1)} className={buttonClass('outline')}>Previous</Link> : <span />}
+          <span className="text-stone">Page {page} of {Math.max(1, Math.ceil(total / PAGE_SIZE))}</span>
+          {page * PAGE_SIZE < total ? <Link href={pageHref(page + 1)} className={buttonClass('outline')}>Next</Link> : <span />}
+        </nav>
       )}
     </div>
   )
