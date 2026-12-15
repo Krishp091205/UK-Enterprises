@@ -50,7 +50,8 @@ export function CheckoutForm({ orderId, amount }: { orderId: string; amount: num
     if (problem) return setError(problem)
     setError(null)
     start(async () => {
-      const r = await payDemo(orderId, method)
+      // A dropped connection rejects the call; the payment may or may not have gone through, so say so.
+      const r = await payDemo(orderId, method).catch(() => ({ error: 'The connection dropped. Check your dashboard to see whether the payment went through before trying again.' }))
       if ('error' in r) return setError(r.error)
       setRef(r.ref)
     })

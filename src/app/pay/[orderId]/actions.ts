@@ -10,6 +10,10 @@ export async function payDemo(orderId: string, method: PayMethod): Promise<{ ref
   await requireRole('buyer')
   const supabase = await createClient()
   const { data, error } = await supabase.rpc('pay_demo', { order_id: orderId, method })
+  // 'order not payable' is pay_demo's own refusal; any other error is a fault, and the order is left unpaid.
+  if (error && error.message !== 'order not payable') {
+    return { error: 'The payment did not go through and nothing was charged. Try again in a moment.' }
+  }
   if (error || typeof data !== 'string') {
     return { error: 'This order can no longer be paid. Check your dashboard for its status.' }
   }
