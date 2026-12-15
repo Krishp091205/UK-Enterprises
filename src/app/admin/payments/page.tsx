@@ -37,7 +37,7 @@ export default async function PaymentsPage() {
   return (
     <section className="mx-auto w-full max-w-6xl px-6 py-12">
       <h1 className="font-display text-4xl font-semibold">Payments</h1>
-      <p className="mt-2 text-stone">Demo mode: no real money moves. Payout marks are a ledger only.</p>
+      <p className="mt-2 text-stone">Mark an order paid once its money reaches UK Enterprises. Payout marks are a record only: pay sellers outside the site.</p>
 
       <dl className="mt-8 grid grid-cols-2 gap-px border border-line bg-line lg:grid-cols-4">
         {tiles.map((t) => (
