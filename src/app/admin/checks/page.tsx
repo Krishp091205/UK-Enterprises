@@ -17,9 +17,10 @@ type S = {
 export default async function ChecksPage() {
   await requireRole('admin')
   const supabase = await createClient()
-  const { data } = await supabase.from('stones')
+  const { data, error } = await supabase.from('stones')
     .select('id,seller_id,title,category,nature,carat,clarity,colour,cut,price_inr,photos,certificate_path')
     .eq('status', 'pending_check').order('created_at')
+  if (error) throw error
   const stones = ((data ?? []) as S[]).map((s) => ({ ...s, photos: ownPaths(s.photos, s.seller_id) }))
   const urls = await signPhotos(stones.flatMap((s) => s.photos.slice(0, 3)), 300)
   const svc = createAdminClient()

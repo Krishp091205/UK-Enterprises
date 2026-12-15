@@ -18,10 +18,11 @@ const ACTION: Partial<Record<OrderStatus, string>> = { paid: 'Start payout', pay
 export default async function PaymentsPage() {
   await requireRole('admin')
   const supabase = await createClient()
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('orders')
     .select('id,amount_inr,commission_inr,status,payment_ref,stone:stones(title,seller:profiles(seller_kind)),buyer:profiles(full_name,business_name)')
     .order('created_at', { ascending: false })
+  if (error) throw error
   const orders = (data ?? []) as unknown as Row[]
   const s = paymentsSummary(orders)
   const tiles = [

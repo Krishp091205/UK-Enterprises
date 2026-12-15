@@ -23,10 +23,13 @@ type Sale = { id: string; stone_id: string; amount_inr: number; commission_inr: 
 export default async function SellerPage() {
   const profile = await requireRole('seller')
   const supabase = await createClient()
-  const [{ data: stoneRows }, { data: saleRows }] = await Promise.all([
+  const loads = await Promise.all([
     supabase.from('stones').select('id,title,carat,price_inr,status,check_note,photos').eq('seller_id', profile.id).order('created_at', { ascending: false }),
     supabase.from('seller_orders').select('id,stone_id,amount_inr,commission_inr,status').order('created_at', { ascending: false }),
   ])
+  const failed = loads.find((r) => r.error)
+  if (failed) throw failed.error // show the error page, not an empty list that looks real
+  const [{ data: stoneRows }, { data: saleRows }] = loads
   const stones = ((stoneRows ?? []) as Row[]).map((s) => ({ ...s, photos: ownPaths(s.photos, profile.id) }))
   const sales = (saleRows ?? []) as Sale[]
   const titles = new Map(stones.map((s) => [s.id, s.title]))

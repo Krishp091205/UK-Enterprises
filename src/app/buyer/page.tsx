@@ -22,16 +22,20 @@ function Section({ title, empty, children, isEmpty }: { title: string; empty: st
 export default async function BuyerPage() {
   const profile = await requireRole('buyer')
   const supabase = await createClient()
-  const [{ data: enqRows }, { data: orderRows }] = await Promise.all([
+  const loads = await Promise.all([
     supabase.from('enquiries').select('id,stone_id,message,admin_reply,status,kind,created_at').eq('buyer_id', profile.id).order('created_at', { ascending: false }),
     supabase.from('orders').select('id,stone_id,amount_inr,status,payment_ref').eq('buyer_id', profile.id).order('created_at', { ascending: false }),
   ])
+  const failed = loads.find((r) => r.error)
+  if (failed) throw failed.error // show the error page, not an empty list that looks real
+  const [{ data: enqRows }, { data: orderRows }] = loads
   const enquiries = (enqRows ?? []) as Enquiry[]
   const orders = (orderRows ?? []) as Order[]
   const ids = [...new Set([...enquiries.map((e) => e.stone_id), ...orders.map((o) => o.stone_id)])]
-  const { data: stoneRows } = ids.length
+  const { data: stoneRows, error: stoneError } = ids.length
     ? await supabase.from('stones').select('id,title,status').in('id', ids)
-    : { data: [] as { id: string; title: string; status: string }[] }
+    : { data: [] as { id: string; title: string; status: string }[], error: null }
+  if (stoneError) throw stoneError
   const stones = new Map((stoneRows ?? []).map((s) => [s.id, s]))
   const titleOf = (id: string) => stones.get(id)?.title ?? 'Stone no longer listed'
 

@@ -9,7 +9,8 @@ type P = { id: string; role: string; buyer_tier: string | null; seller_kind: str
 export default async function UsersPage() {
   await requireRole('admin')
   const supabase = await createClient()
-  const { data } = await supabase.from('profiles').select('id,role,buyer_tier,seller_kind,full_name,business_name,status').order('role').order('full_name')
+  const { data, error } = await supabase.from('profiles').select('id,role,buyer_tier,seller_kind,full_name,business_name,status').order('role').order('full_name')
+  if (error) throw error
   const users = (data ?? []) as P[]
   const pending = users.filter((u) => u.role === 'seller' && u.status === 'pending')
   const th = 'px-3 py-2.5 text-left text-xs font-medium text-stone'
