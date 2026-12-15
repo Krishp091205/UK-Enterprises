@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { cache } from 'react'
 import { notFound } from 'next/navigation'
 import { Placeholder, natureLabel } from '@/components/StoneCard'
 import { buttonClass } from '@/components/ui/Button'
@@ -9,20 +10,29 @@ import { getProfile } from '@/lib/auth'
 import { BuyerActions } from './BuyerActions'
 import { ownPaths, signPhotos } from '@/lib/stoneData'
 
-export const metadata = { title: 'Stone' }
-
 export const instant = false
 
 const COLUMNS =
   'seller_id,id,title,tier,category,nature,carat,clarity,colour,cut,price_inr,photos,certificate_path,status,seller_label'
 
-export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
-  const { id } = await params
+// One query per visit, shared by the tab title and the page.
+const loadStone = cache(async (id: string) => {
   const supabase = await createClient() // RLS: collector-tier rows are invisible to non-collectors
   const { data: stone, error } = await supabase
     .from('stones').select(COLUMNS).eq('id', id).in('status', ['verified', 'reserved']).maybeSingle()
   // An invalid uuid is a "not found"; any other error is a real failure.
   if (error && error.code !== '22P02') throw new Error('Could not load stone')
+  return { supabase, stone }
+})
+
+export async function generateMetadata({ params }: PageProps<'/stone/[id]'>) {
+  const { stone } = await loadStone((await params).id)
+  return { title: stone?.title ?? 'Stone' }
+}
+
+export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
+  const { id } = await params
+  const { supabase, stone } = await loadStone(id)
   if (!stone) notFound()
 
   const { data: { user } } = await supabase.auth.getUser()
