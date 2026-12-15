@@ -12,6 +12,6 @@ describe('botBlock', () => {
     for (const ua of ['sqlmap/1.8', 'Mozilla/5.00 (Nikto/2.5.0)', 'Nuclei - Open-source project', 'WPScan v3.8', 'Fuzz Faster U Fool v2.1 ffuf']) expect(botBlock('/', ua)).toBe(403)
   })
   it('answers scanner probe paths with not found', () => {
-    for (const p of ['/.env', '/.git/config', '/wp-login.php', '/wp-admin/', '/phpmyadmin/', '/index.php', '/backup.sql', '/cgi-bin/test', '/vendor/phpunit/x', '/actuator/health', '/.ENV']) expect(botBlock(p, browser)).toBe(404)
+    for (const p of ['/.env', '/.git/config', '/wp-login.php', '/wp-admin/', '/phpmyadmin/', '/index.php', '/backup.sql', '/cgi-bin/test', '/vendor/phpunit/x', '/actuator/health', '/.ENV', '/.svn/entries', '/.htaccess', '/.vscode/sftp.json', '/config.ini', '/db.sql.old']) expect(botBlock(p, browser)).toBe(404)
   })
 })
