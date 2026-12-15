@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getProfile, homeFor } from '@/lib/auth'
-import { loginAllowed } from '@/lib/loginLimit'
+import { loginAllowed, signupAllowed } from '@/lib/loginLimit'
 import { DEMO_ACCOUNTS, demoEnabled, type DemoKey } from '@/lib/demo'
 import { loginErrorKey, signupErrorKey, type MessageKey } from '@/lib/messages'
 
@@ -40,6 +40,7 @@ export async function signUp(formData: FormData) {
   if (!email || email.length > 200) back('/signup', 'bad_email')
   if (!fullName || fullName.length > 200) back('/signup', 'bad_name')
   if (businessName.length > 200) back('/signup', 'bad_business')
+  if (!(await signupAllowed())) back('/signup', 'too_many')
   const supabase = await createClient()
   const { data, error } = await supabase.auth.signUp({
     email,
