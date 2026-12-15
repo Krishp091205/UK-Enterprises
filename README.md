@@ -1,6 +1,6 @@
 # UK Enterprises
 
-A private marketplace for diamonds, gems, pearls and artificial stones. Open buyers browse a public catalogue, approved collectors also see the Collector Reserve, sellers list stones, and every stone is factory-checked by an admin before it goes live. Built with Next.js 16, Supabase (Postgres, RLS, Storage, Auth) and Tailwind 4. Payments are a demo: no real money moves.
+A private marketplace for diamonds, gems, pearls and artificial stones. Open buyers browse a public catalogue, approved collectors also see the Collector Reserve, sellers list stones, and every stone is factory-checked by an admin before it goes live. Built with Next.js 16, Supabase (Postgres, RLS, Storage, Auth) and Tailwind 4. Buyers enquire, reserve, or pay UK Enterprises directly; an admin confirms each payment. The card checkout is a demo that stays off on a live database.
 
 ## Run locally
 
