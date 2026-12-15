@@ -7,6 +7,8 @@ import { createClient } from '@/lib/supabase/server'
 import { parseFilters } from '@/lib/stones'
 import { CARD_COLUMNS, ownPaths, signPhotos, type StoneCard as Stone } from '@/lib/stoneData'
 
+export const metadata = { title: 'Catalogue' }
+
 export const instant = false
 
 const PAGE_SIZE = 48

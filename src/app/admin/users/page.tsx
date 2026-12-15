@@ -3,6 +3,8 @@ import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { SellerButtons, SupplierForm } from '../AdminControls'
 
+export const metadata = { title: 'Admin · Users' }
+
 export const instant = false
 
 type P = { id: string; role: string; buyer_tier: string | null; seller_kind: string | null; full_name: string | null; business_name: string | null; status: string }

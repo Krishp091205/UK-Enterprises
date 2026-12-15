@@ -5,6 +5,8 @@ import { formatINR } from '@/lib/format'
 import { ORDER_LABEL, type OrderStatus } from '@/lib/orders'
 import { createClient } from '@/lib/supabase/server'
 
+export const metadata = { title: 'My enquiries and orders' }
+
 export const instant = false
 
 type Enquiry = { id: string; stone_id: string; message: string; admin_reply: string | null; status: string; kind: string; created_at: string }

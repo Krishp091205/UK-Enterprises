@@ -5,6 +5,8 @@ import { ORDER_LABEL, type OrderStatus } from '@/lib/orders'
 import { createClient } from '@/lib/supabase/server'
 import { AwaitingPaymentControls, PayoutButton } from '../AdminControls'
 
+export const metadata = { title: 'Admin · Payments' }
+
 export const instant = false
 
 type Row = {

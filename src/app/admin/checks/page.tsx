@@ -6,6 +6,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 import { CheckControls } from '../AdminControls'
 
+export const metadata = { title: 'Admin · Stone checks' }
+
 export const instant = false
 
 type S = {

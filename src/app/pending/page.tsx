@@ -1,6 +1,8 @@
 import { redirect } from 'next/navigation'
 import { getProfile, homeFor } from '@/lib/auth'
 
+export const metadata = { title: 'Awaiting approval' }
+
 export const instant = false
 
 export default async function PendingPage() {

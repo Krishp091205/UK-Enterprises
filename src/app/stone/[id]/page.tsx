@@ -9,6 +9,8 @@ import { getProfile } from '@/lib/auth'
 import { BuyerActions } from './BuyerActions'
 import { ownPaths, signPhotos } from '@/lib/stoneData'
 
+export const metadata = { title: 'Stone' }
+
 export const instant = false
 
 const COLUMNS =

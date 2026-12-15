@@ -7,6 +7,8 @@ import { ORDER_LABEL, type OrderStatus } from '@/lib/orders'
 import { createClient } from '@/lib/supabase/server'
 import { CheckoutForm } from './CheckoutForm'
 
+export const metadata = { title: 'Payment' }
+
 export const instant = false
 
 export default async function PayPage({ params }: PageProps<'/pay/[orderId]'>) {

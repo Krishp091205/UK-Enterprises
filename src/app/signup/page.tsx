@@ -4,6 +4,8 @@ import { AuthCard } from '@/components/AuthCard'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 
+export const metadata = { title: 'Create an account' }
+
 export const instant = false
 
 export default async function SignupPage({ searchParams }: PageProps<'/signup'>) {

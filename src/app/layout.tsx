@@ -16,7 +16,7 @@ const sans = Manrope({
 });
 
 export const metadata: Metadata = {
-  title: "UK Enterprises",
+  title: { default: "UK Enterprises", template: "%s · UK Enterprises" },
   description: "A private marketplace for certified gemstones.",
 };
 

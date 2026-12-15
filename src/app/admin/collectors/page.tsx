@@ -3,6 +3,8 @@ import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { ReviewButtons } from './ReviewButtons'
 
+export const metadata = { title: 'Admin · Collectors' }
+
 type App = {
   id: string; full_name: string; email: string; phone: string; business_name: string
   city: string; note: string | null; status: string; created_at: string

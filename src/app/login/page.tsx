@@ -5,6 +5,8 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { DEMO_ACCOUNTS, demoEnabled, type DemoKey } from '@/lib/demo'
 
+export const metadata = { title: 'Sign in' }
+
 export const instant = false
 
 export default async function LoginPage({ searchParams }: PageProps<'/login'>) {

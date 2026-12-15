@@ -5,6 +5,8 @@ import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import type { NewStone } from '@/lib/sellerStone'
 
+export const metadata = { title: 'Edit listing' }
+
 export const instant = false
 
 export default async function EditStonePage({ params }: PageProps<'/seller/[id]/edit'>) {

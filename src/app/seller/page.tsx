@@ -8,6 +8,8 @@ import { ownPaths, signPhotos } from '@/lib/stoneData'
 import { createClient } from '@/lib/supabase/server'
 import { RemoveButton } from './RemoveButton'
 
+export const metadata = { title: 'My listings' }
+
 export const instant = false
 
 const payoutLabel: Record<string, string> = {

@@ -3,6 +3,8 @@ import { formatINR } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
 import { EnquiryControls, ReleaseButton } from '../AdminControls'
 
+export const metadata = { title: 'Admin · Enquiries' }
+
 export const instant = false
 
 type E = {
