@@ -1,3 +1,4 @@
+import { Pager, pageNumber } from '@/components/Pager'
 import { requireRole } from '@/lib/auth'
 import { formatINR } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
@@ -15,18 +16,23 @@ type E = {
 
 const fmt = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
 
-export default async function EnquiriesPage() {
+const PAGE_SIZE = 50
+
+export default async function EnquiriesPage({ searchParams }: PageProps<'/admin/enquiries'>) {
   await requireRole('admin')
+  const page = pageNumber((await searchParams).page)
   const supabase = await createClient()
   const loads = await Promise.all([
     supabase.from('enquiries')
-      .select('id,kind,message,admin_reply,status,created_at,buyer:profiles(full_name,business_name),stone:stones(id,title,price_inr,status)')
-      .in('status', ['open', 'replied']).order('created_at', { ascending: false }),
+      .select('id,kind,message,admin_reply,status,created_at,buyer:profiles(full_name,business_name),stone:stones(id,title,price_inr,status)', { count: 'exact' })
+      .in('status', ['open', 'replied']).order('created_at', { ascending: false }).order('id')
+      .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
     supabase.from('stones').select('id,title').eq('status', 'reserved').order('title'),
     supabase.from('orders').select('stone_id,buyer:profiles(full_name,business_name)').neq('status', 'paid_out'),
     supabase.from('enquiries').select('stone_id,buyer:profiles(full_name,business_name)').eq('kind', 'reservation').in('status', ['open', 'replied']),
   ])
-  const failed = loads.find((r) => r.error)
+  // PGRST103 on the list: the page is past the last enquiry; show it as empty.
+  const failed = loads.find((r, i) => r.error && !(i === 0 && r.error.code === 'PGRST103'))
   if (failed) throw failed.error // show the error page, not an empty list that looks real
   const [{ data }, { data: reserved }, { data: unfinished }, { data: holds }] = loads
   type B = { full_name: string | null; business_name: string | null } | null
@@ -35,12 +41,13 @@ export default async function EnquiriesPage() {
   for (const h of (holds ?? []) as unknown as { stone_id: string; buyer: B }[]) holder.set(h.stone_id, name(h.buyer))
   for (const o of (unfinished ?? []) as unknown as { stone_id: string; buyer: B }[]) holder.set(o.stone_id, name(o.buyer))
   const enquiries = (data ?? []) as unknown as E[]
+  const total = loads[0].count ?? enquiries.length
   const held = new Set((unfinished ?? []).map((o) => o.stone_id as string))
   return (
     <section className="mx-auto w-full max-w-6xl px-6 py-12">
-      <h1 className="font-display text-4xl font-semibold">Enquiries ({enquiries.length})</h1>
+      <h1 className="font-display text-4xl font-semibold">Enquiries ({total})</h1>
       {enquiries.length === 0 ? (
-        <p className="mt-6 border border-line px-6 py-10 text-stone">No open enquiries.</p>
+        page === 1 && <p className="mt-6 border border-line px-6 py-10 text-stone">No open enquiries.</p>
       ) : (
         <ul className="mt-6 flex flex-col gap-5">
           {enquiries.map((e) => {
@@ -70,6 +77,7 @@ export default async function EnquiriesPage() {
           })}
         </ul>
       )}
+      <Pager page={page} size={PAGE_SIZE} total={total} label="Enquiry pages" href={(n) => (n > 1 ? `/admin/enquiries?page=${n}` : '/admin/enquiries')} />
 
       <h2 className="mt-14 font-display text-2xl font-semibold">Reserved stones</h2>
       <ul className="mt-3 divide-y divide-line border border-line">
