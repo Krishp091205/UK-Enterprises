@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getProfile, homeFor } from '@/lib/auth'
+import { loginAllowed } from '@/lib/loginLimit'
 import { DEMO_ACCOUNTS, demoEnabled, type DemoKey } from '@/lib/demo'
 import { loginErrorKey, signupErrorKey, type MessageKey } from '@/lib/messages'
 
@@ -10,6 +11,7 @@ const back = (path: string, error: MessageKey) => redirect(`${path}?error=${erro
 const str = (f: FormData, k: string) => String(f.get(k) ?? '').trim()
 
 async function signInAndGo(email: string, password: string) {
+  if (!(await loginAllowed(email))) back('/login', 'too_many')
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) back('/login', loginErrorKey(error.code))
