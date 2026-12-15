@@ -1,5 +1,11 @@
 -- 1. One pending collector application per email (stops repeat submissions piling up).
--- If a hosted database already holds duplicate pending rows, reject the extras first.
+-- A hosted database may already hold repeat pending rows: keep the newest per email, reject the rest.
+update collector_applications a set status = 'rejected'
+where a.status = 'pending' and exists (
+  select 1 from collector_applications b
+  where b.status = 'pending' and lower(b.email) = lower(a.email)
+    and (b.created_at, b.id) > (a.created_at, a.id)
+);
 create unique index collector_applications_one_pending
   on collector_applications (lower(email)) where status = 'pending';
 
