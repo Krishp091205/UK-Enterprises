@@ -12,6 +12,7 @@ export const MESSAGES = {
   signup_failed: 'The account could not be created. Check your details and try again.',
   setup_incomplete: 'Account setup incomplete. Please sign up again.',
   check_email: 'Check your email to confirm your account, then log in.',
+  confirm_first: 'Confirm your email first: open the link we sent you, then log in.',
 } as const
 
 export type MessageKey = keyof typeof MESSAGES
@@ -28,4 +29,11 @@ export function signupErrorKey(code: string | undefined): MessageKey {
   if (code === 'email_address_invalid') return 'bad_email'
   if (code === 'over_email_send_rate_limit' || code === 'over_request_rate_limit') return 'too_many'
   return 'signup_failed'
+}
+
+/** Login failure key for a Supabase auth error code: wrong details unless Supabase says otherwise. */
+export function loginErrorKey(code: string | undefined): MessageKey {
+  if (code === 'email_not_confirmed') return 'confirm_first'
+  if (code === 'over_request_rate_limit') return 'too_many'
+  return 'bad_login'
 }

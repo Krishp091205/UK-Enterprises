@@ -36,6 +36,7 @@ test('login and signup show only known messages, never text from the link', asyn
     expect(await (await request.get(`${page}?error=bad_email`)).text()).toContain('Enter a valid email address.')
   }
   expect(await (await request.get('/login?notice=check_email')).text()).toContain('Check your email to confirm your account')
+  expect(await (await request.get('/login?error=confirm_first')).text()).toContain('Confirm your email first')
 })
 
 test('an expired session refreshes, and a broken cookie acts as signed out', async ({ request }) => {

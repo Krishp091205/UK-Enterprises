@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getProfile, homeFor } from '@/lib/auth'
 import { DEMO_ACCOUNTS, demoEnabled, type DemoKey } from '@/lib/demo'
-import { signupErrorKey, type MessageKey } from '@/lib/messages'
+import { loginErrorKey, signupErrorKey, type MessageKey } from '@/lib/messages'
 
 const back = (path: string, error: MessageKey) => redirect(`${path}?error=${error}`)
 const str = (f: FormData, k: string) => String(f.get(k) ?? '').trim()
@@ -12,7 +12,7 @@ const str = (f: FormData, k: string) => String(f.get(k) ?? '').trim()
 async function signInAndGo(email: string, password: string) {
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithPassword({ email, password })
-  if (error) back('/login', 'bad_login')
+  if (error) back('/login', loginErrorKey(error.code))
   const profile = await getProfile()
   redirect(profile ? homeFor(profile) : '/')
 }
