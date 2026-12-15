@@ -38,18 +38,15 @@ export function parseApplication(get: (k: string) => unknown): { value: Applicat
 
 export async function submitApplicationCore(client: SupabaseClient, input: ApplicationInput): Promise<Result> {
   const { error } = await client.from('collector_applications').insert(input)
-  if (error) return { error: 'Could not submit your application. Please try again.' }
+  // 23505: this email already has a pending application; report success without revealing that.
+  if (error && error.code !== '23505') return { error: 'Could not submit your application. Please try again.' }
   return { ok: true }
 }
 
 export async function findUserIdByEmail(admin: SupabaseClient, email: string): Promise<string | null> {
-  for (let page = 1; ; page++) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 })
-    if (error) throw error
-    const hit = data.users.find((u) => u.email?.toLowerCase() === email)
-    if (hit) return hit.id
-    if (data.users.length < 1000) return null
-  }
+  const { data, error } = await admin.rpc('find_user_id_by_email', { p_email: email })
+  if (error) throw error
+  return (data as string | null) ?? null
 }
 
 export function siteUrl() {

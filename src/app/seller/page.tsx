@@ -6,6 +6,7 @@ import { requireRole } from '@/lib/auth'
 import { formatINR } from '@/lib/format'
 import { ownPaths, signPhotos } from '@/lib/stoneData'
 import { createClient } from '@/lib/supabase/server'
+import { RemoveButton } from './RemoveButton'
 
 export const instant = false
 
@@ -68,6 +69,7 @@ export default async function SellerPage() {
                 {s.status === 'rejected' && s.check_note && (
                   <p className="border-l-2 border-ruby pl-3 text-sm text-ruby">Check note: {s.check_note}</p>
                 )}
+                {(s.status === 'pending_check' || s.status === 'rejected') && <RemoveButton id={s.id} title={s.title} />}
               </div>
             </li>
           ))}
