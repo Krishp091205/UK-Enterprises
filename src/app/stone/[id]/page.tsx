@@ -5,10 +5,9 @@ import { Placeholder, natureLabel } from '@/components/StoneCard'
 import { buttonClass } from '@/components/ui/Button'
 import { formatINR } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { getProfile } from '@/lib/auth'
 import { BuyerActions } from './BuyerActions'
-import { ownPaths, signPhotos } from '@/lib/stoneData'
+import { ownPaths, signCertificate, signPhotos } from '@/lib/stoneData'
 
 export const instant = false
 
@@ -43,8 +42,7 @@ export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
   const certPath = ownPaths(stone.certificate_path ? [stone.certificate_path] : [], stone.seller_id)[0]
   // Certificates are for approved accounts only (spec: signed URLs, never public).
   if (profile?.status === 'approved' && certPath) {
-    const { data } = await createAdminClient().storage.from('certificates').createSignedUrl(certPath, 60)
-    certUrl = data?.signedUrl ?? null
+    certUrl = await signCertificate(certPath, 60)
   }
 
   const reserved = stone.status === 'reserved'

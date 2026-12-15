@@ -1,8 +1,7 @@
 import { requireRole } from '@/lib/auth'
 import { Placeholder } from '@/components/StoneCard'
 import { formatINR } from '@/lib/format'
-import { ownPaths, signPhotos } from '@/lib/stoneData'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { ownPaths, signCertificate, signPhotos } from '@/lib/stoneData'
 import { createClient } from '@/lib/supabase/server'
 import { CheckControls } from '../AdminControls'
 
@@ -28,12 +27,11 @@ export default async function ChecksPage() {
   if (error) throw error
   const stones = ((data ?? []) as S[]).map((s) => ({ ...s, photos: ownPaths(s.photos, s.seller_id) }))
   const urls = await signPhotos(stones.flatMap((s) => s.photos.slice(0, 3)), 300)
-  const svc = createAdminClient()
   const certs = new Map<string, string>()
   await Promise.all(stones.map(async (s) => {
     if (!s.certificate_path || !s.certificate_path.startsWith(`${s.seller_id}/`) || s.certificate_path.includes('..')) return
-    const { data: c } = await svc.storage.from('certificates').createSignedUrl(s.certificate_path, 300)
-    if (c?.signedUrl) certs.set(s.id, c.signedUrl)
+    const c = await signCertificate(s.certificate_path, 300)
+    if (c) certs.set(s.id, c)
   }))
   const spec = (s: S) => [
     ['Category', s.category], ['Nature', s.nature.replace('_', ' ')], ['Weight', `${s.carat} ct`],
