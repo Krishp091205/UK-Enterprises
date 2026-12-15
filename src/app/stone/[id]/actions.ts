@@ -8,7 +8,8 @@ type Result = { ok: true } | { error: string }
 
 export async function sendEnquiry(stoneId: string, message: string): Promise<Result> {
   const profile = await requireRole('buyer')
-  const text = (message ?? '').trim()
+  // Actions can be called with any value, not only what the form sends.
+  const text = typeof message === 'string' ? message.trim() : ''
   if (text.length < 1 || text.length > 1000) return { error: 'Write a message of 1 to 1000 characters.' }
   const supabase = await createClient()
   // RLS: buyer_id must be the caller, status open, no admin reply.
