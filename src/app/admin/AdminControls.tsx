@@ -3,7 +3,7 @@
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/Button'
 import {
-  approveSeller, cancelOrder, createOrder, createPrivateSupplier, markPayout, rejectStone,
+  approveSeller, cancelOrder, confirmPayment, createOrder, createPrivateSupplier, markPayout, rejectStone,
   releaseReservation, replyEnquiry, verifyStone,
 } from './actions'
 
@@ -142,10 +142,15 @@ export function PayoutButton({ orderId, label }: { orderId: string; label: strin
   )
 }
 
-export function CancelButton({ orderId }: { orderId: string }) {
+export function AwaitingPaymentControls({ orderId }: { orderId: string }) {
   const { run, pending, msg } = useRun()
+  const [ref, setRef] = useState('')
   return (
     <div className="flex flex-col gap-1">
+      <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); run(() => confirmPayment(orderId, ref), 'Marked paid.') }}>
+        <input value={ref} onChange={(e) => setRef(e.target.value)} required maxLength={100} placeholder="Payment reference" aria-label="Payment reference" className={`${field} w-40`} />
+        <Button disabled={pending}>Mark paid</Button>
+      </form>
       <Button variant="outline" disabled={pending} onClick={() => run(() => cancelOrder(orderId))}>Cancel order</Button>
       {msg}
     </div>

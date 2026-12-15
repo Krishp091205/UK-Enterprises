@@ -3,7 +3,7 @@ import { formatINR } from '@/lib/format'
 import { ORDER_LABEL, type OrderStatus } from '@/lib/orders'
 import { paymentsSummary } from '@/lib/payments'
 import { createClient } from '@/lib/supabase/server'
-import { CancelButton, PayoutButton } from '../AdminControls'
+import { AwaitingPaymentControls, PayoutButton } from '../AdminControls'
 
 export const instant = false
 
@@ -79,7 +79,7 @@ export default async function PaymentsPage() {
                   </td>
                   <td className={td}>{ORDER_LABEL[o.status]}</td>
                   <td className={`${td} font-mono text-xs text-stone`}>{o.payment_ref ?? '-'}</td>
-                  <td className={td}>{action ? <PayoutButton orderId={o.id} label={action} /> : o.status === 'awaiting_payment' ? <CancelButton orderId={o.id} /> : null}</td>
+                  <td className={td}>{action ? <PayoutButton orderId={o.id} label={action} /> : o.status === 'awaiting_payment' ? <AwaitingPaymentControls orderId={o.id} /> : null}</td>
                 </tr>
               )
             })}

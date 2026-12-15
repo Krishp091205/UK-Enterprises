@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { asUser, service, userId } from './helpers'
 
 async function order() {
@@ -30,7 +30,20 @@ describe('buyer access to ordered stones', () => {
   })
 })
 
+const demoCheckout = (on: boolean) => service().from('payment_settings').update({ demo_checkout: on }).eq('id', true)
+
 describe('pay_demo', () => {
+  beforeAll(async () => { await demoCheckout(true) })
+  afterAll(async () => { await demoCheckout(true) }) // the local demo keeps it on
+
+  it('refuses everyone while the demo checkout is off', async () => {
+    const { buyer, id } = await order()
+    await demoCheckout(false)
+    const res = await buyer.rpc('pay_demo', { order_id: id, method: 'upi' })
+    await demoCheckout(true)
+    expect(res.error?.message).toMatch(/order not payable/)
+  })
+
   it('refuses a buyer who is not approved', async () => {
     const { buyer, id } = await order()
     await service().from('profiles').update({ status: 'pending' }).eq('id', await userId(buyer))
@@ -56,5 +69,34 @@ describe('pay_demo', () => {
     expect((await (await asUser('anon')).rpc('pay_demo', { order_id: id, method: 'upi' })).error).not.toBeNull()
     const { data } = await service().from('orders').select('status').eq('id', id).single()
     expect(data!.status).toBe('awaiting_payment')
+  })
+})
+
+describe('admin_confirm_payment', () => {
+  it('lets an admin mark an awaiting order paid with a reference, once', async () => {
+    const { id } = await order()
+    const admin = await asUser('admin')
+    expect((await admin.rpc('admin_confirm_payment', { order_id: id, ref: '  UPI 123456  ' })).error).toBeNull()
+    const { data } = await service().from('orders').select('status,payment_ref').eq('id', id).single()
+    expect(data).toEqual({ status: 'paid', payment_ref: 'UPI 123456' })
+    expect((await admin.rpc('admin_confirm_payment', { order_id: id, ref: 'again' })).error?.message).toMatch(/order not payable/)
+  })
+
+  it('refuses buyers, sellers, anon and an empty or long reference', async () => {
+    const { buyer, id } = await order()
+    const admin = await asUser('admin')
+    for (const c of [buyer, await asUser('seller'), await asUser('anon')])
+      expect((await c.rpc('admin_confirm_payment', { order_id: id, ref: 'x' })).error).not.toBeNull()
+    expect((await admin.rpc('admin_confirm_payment', { order_id: id, ref: '   ' })).error?.message).toMatch(/bad reference/)
+    expect((await admin.rpc('admin_confirm_payment', { order_id: id, ref: 'x'.repeat(101) })).error?.message).toMatch(/bad reference/)
+    const { data } = await service().from('orders').select('status').eq('id', id).single()
+    expect(data!.status).toBe('awaiting_payment')
+  })
+
+  it('does not let a buyer change payment settings', async () => {
+    const buyer = await asUser('open_buyer')
+    await buyer.from('payment_settings').update({ demo_checkout: false }).eq('id', true)
+    const { data } = await service().from('payment_settings').select('demo_checkout').single()
+    expect(data!.demo_checkout).toBe(true)
   })
 })
