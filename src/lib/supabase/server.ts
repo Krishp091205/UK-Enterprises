@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr'
 import { cookies } from 'next/headers'
 import { connection } from 'next/server'
+import { timedFetch } from './timedFetch'
 
 export async function createClient() {
   await connection() // per-request: the auth client reads the clock, which prerendering refuses
@@ -11,6 +12,7 @@ export async function createClient() {
     {
       // No automatic retries: with the database down, each read waited Retry-After (32 s) three times, so pages hung ~96 s.
       db: { retry: false },
+      global: { fetch: timedFetch },
       cookies: {
         getAll: () => cookieStore.getAll(),
         setAll(list) {

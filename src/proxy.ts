@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { timedFetch } from '@/lib/supabase/timedFetch'
 
 // Next.js 16 renamed middleware to proxy. Refreshes the Supabase session cookie.
 export async function proxy(request: NextRequest) {
@@ -8,6 +9,7 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      global: { fetch: timedFetch },
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll(list, headers) {
