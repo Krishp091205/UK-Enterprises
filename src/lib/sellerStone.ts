@@ -18,6 +18,9 @@ export type NewStone = {
   certificate_path: string | null
 }
 
+// The number forms a browser's number field sends; Number() alone also takes hex, binary and "Infinity".
+const DECIMAL = /^(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/
+
 function safePath(p: string, uid: string) {
   return p.startsWith(`${uid}/`) && !p.includes('..') && !p.endsWith('/') && p.length <= 300
 }
@@ -32,7 +35,7 @@ export function parseNewStone(get: (k: string) => FormDataEntryValue | null, get
   const nature = str('nature') as NewStone['nature']
   if (!(NATURES as readonly string[]).includes(nature)) return { error: 'Choose whether the stone is natural, lab-grown or artificial.' }
   const carat = Number(str('carat'))
-  if (!str('carat') || !Number.isFinite(carat) || carat <= 0 || carat > 1000) return { error: 'Carat weight must be above 0 and at most 1000.' }
+  if (!DECIMAL.test(str('carat')) || !Number.isFinite(carat) || carat <= 0 || carat > 1000) return { error: 'Carat weight must be above 0 and at most 1000.' }
   let clarity: string | null = null
   if (category !== 'pearl') {
     if (!(CLARITY_GRADES as readonly string[]).includes(str('clarity'))) return { error: 'Choose a clarity grade.' }
@@ -41,11 +44,11 @@ export function parseNewStone(get: (k: string) => FormDataEntryValue | null, get
   let price: number | null = null
   if (str('price') !== '') {
     price = Number(str('price'))
-    if (!Number.isInteger(price) || price < 1 || price > 1e12) return { error: 'Asking price must be a whole number of rupees, or left blank for price on request.' }
+    if (!DECIMAL.test(str('price')) || !Number.isInteger(price) || price < 1 || price > 1e12) return { error: 'Asking price must be a whole number of rupees, or left blank for price on request.' }
   }
   const colour = str('colour').slice(0, 100) || null
   const cut = str('cut').slice(0, 100) || null
-  const photos = getAll('photos').filter((v): v is string => typeof v === 'string' && v !== '')
+  const photos = [...new Set(getAll('photos').filter((v): v is string => typeof v === 'string' && v !== ''))]
   if (photos.length > MAX_PHOTOS) return { error: `Add at most ${MAX_PHOTOS} photos.` }
   if (!photos.every((p) => safePath(p, uid))) return { error: 'A photo path is not valid. Upload the photos again.' }
   const cert = str('certificate_path') || null
