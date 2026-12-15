@@ -48,7 +48,11 @@ export async function signUp(formData: FormData) {
     options: { data: { role, full_name: fullName, business_name: businessName } },
   })
   if (error) back('/signup', signupErrorKey(error.code))
-  if (!data.session) redirect('/login?notice=check_email')
+  if (!data.session) {
+    // Waiting on email confirmation: drop any account still signed in on this device, so the login page doesn't show them.
+    await supabase.auth.signOut({ scope: 'local' })
+    redirect('/login?notice=check_email')
+  }
   redirect(role === 'seller' ? '/pending' : '/catalogue')
 }
 
