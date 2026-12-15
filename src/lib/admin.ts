@@ -1,7 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { commission } from './format'
 import { findUserIdByEmail } from './collectors'
-import { nextStatus, type OrderStatus } from './orders'
 
 type Result = { ok: true } | { error: string }
 const NOTE_LIMIT = 1000
@@ -71,6 +70,15 @@ export async function cancelOrderCore(db: SupabaseClient, orderId: string): Prom
   if (/not cancellable/.test(error.message)) return fail('Only orders awaiting payment can be cancelled.')
   if (/not found|not allowed/.test(error.message)) return fail('Order not found.')
   return fail('Could not cancel the order.')
+}
+
+export async function confirmPaymentCore(db: SupabaseClient, orderId: string, ref: string): Promise<Result> {
+  const { error } = await db.rpc('admin_confirm_payment', { order_id: orderId, ref })
+  if (!error) return { ok: true }
+  if (/bad reference/.test(error.message)) return fail('Enter the payment reference, up to 100 characters.')
+  if (/not payable/.test(error.message)) return fail('Only orders awaiting payment can be marked paid.')
+  if (/not allowed/.test(error.message)) return fail('Order not found.')
+  return fail('Could not mark the order paid.')
 }
 
 export async function releaseReservationCore(db: SupabaseClient, stoneId: string): Promise<Result> {

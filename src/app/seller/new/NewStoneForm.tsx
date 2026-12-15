@@ -2,21 +2,22 @@
 
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { createStone } from '../actions'
+import { createStone, updateStone } from '../actions'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { createClient } from '@/lib/supabase/client'
 import { CATEGORIES, CLARITY_GRADES, NATURES } from '@/lib/stones'
-import { MAX_CERT_BYTES, MAX_PHOTOS, MAX_PHOTO_BYTES, PHOTO_TYPES } from '@/lib/sellerStone'
+import { MAX_CERT_BYTES, MAX_PHOTOS, MAX_PHOTO_BYTES, PHOTO_TYPES, type NewStone } from '@/lib/sellerStone'
 
 const select = 'rounded-sm border border-line bg-vault px-3 py-2.5 text-ivory focus:border-gold'
 const catLabel: Record<string, string> = { diamond: 'Diamond', gem: 'Gemstone', pearl: 'Pearl', artificial: 'Artificial' }
 const natLabel: Record<string, string> = { natural: 'Natural', lab_grown: 'Lab-grown', artificial: 'Artificial' }
 const safeName = (n: string) => n.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80)
 
-export function NewStoneForm() {
+/** Add form, or edit form when `stone` is given. On edit, leaving a file input empty keeps the current files. */
+export function NewStoneForm({ stone }: { stone?: NewStone & { id: string } }) {
   const router = useRouter()
-  const [category, setCategory] = useState('gem')
+  const [category, setCategory] = useState<string>(stone?.category ?? 'gem')
   const [error, setError] = useState<string | null>(null)
   const [pending, start] = useTransition()
 
@@ -48,9 +49,11 @@ export function NewStoneForm() {
           const v = fd.get(k)
           if (typeof v === 'string') out.set(k, v)
         }
-        for (const f of photos) out.append('photos', await send('stone-photos', f))
+        if (photos.length) for (const f of photos) out.append('photos', await send('stone-photos', f))
+        else for (const p of stone?.photos ?? []) out.append('photos', p)
         if (certFile) out.set('certificate_path', await send('certificates', certFile))
-        const r = await createStone(out)
+        else if (stone?.certificate_path) out.set('certificate_path', stone.certificate_path)
+        const r = stone ? await updateStone(stone.id, out) : await createStone(out)
         if ('error' in r) throw new Error(r.error)
         router.push('/seller')
         router.refresh()
@@ -64,7 +67,7 @@ export function NewStoneForm() {
   return (
     <form action={submit} className="flex flex-col gap-5">
       {error && <p role="alert" className="border-l-2 border-ruby bg-vault px-3 py-2 text-sm text-ruby">{error}</p>}
-      <Input id="title" label="Title" required maxLength={200} placeholder="Burmese ruby, oval cut" />
+      <Input id="title" label="Title" required maxLength={200} placeholder="Burmese ruby, oval cut" defaultValue={stone?.title} />
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="category" className="text-sm text-stone">Category</label>
@@ -74,33 +77,33 @@ export function NewStoneForm() {
         </div>
         <div className="flex flex-col gap-1.5">
           <label htmlFor="nature" className="text-sm text-stone">Type</label>
-          <select id="nature" name="nature" defaultValue="natural" className={select}>
+          <select id="nature" name="nature" defaultValue={stone?.nature ?? 'natural'} className={select}>
             {NATURES.map((n) => <option key={n} value={n}>{natLabel[n]}</option>)}
           </select>
         </div>
-        <Input id="carat" label="Carat weight" type="number" step="0.01" min="0.01" max="1000" required />
+        <Input id="carat" label="Carat weight" type="number" step="0.01" min="0.01" max="1000" required defaultValue={stone?.carat} />
         {category !== 'pearl' && (
           <div className="flex flex-col gap-1.5">
             <label htmlFor="clarity" className="text-sm text-stone">Clarity</label>
-            <select id="clarity" name="clarity" required defaultValue="" className={select}>
+            <select id="clarity" name="clarity" required defaultValue={stone?.clarity ?? ''} className={select}>
               <option value="" disabled>Choose a grade</option>
               {CLARITY_GRADES.map((g) => <option key={g} value={g}>{g}</option>)}
             </select>
           </div>
         )}
-        <Input id="colour" label="Colour" maxLength={100} />
-        <Input id="cut" label="Cut" maxLength={100} />
+        <Input id="colour" label="Colour" maxLength={100} defaultValue={stone?.colour ?? undefined} />
+        <Input id="cut" label="Cut" maxLength={100} defaultValue={stone?.cut ?? undefined} />
       </div>
-      <Input id="price" label="Asking price in ₹ (leave blank for price on request)" type="number" min="1" max="1000000000000" step="1" inputMode="numeric" />
+      <Input id="price" label="Asking price in ₹ (leave blank for price on request)" type="number" min="1" max="1000000000000" step="1" inputMode="numeric" defaultValue={stone?.price_inr ?? undefined} />
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="photoFiles" className="text-sm text-stone">Photos (up to {MAX_PHOTOS}, JPEG, PNG or WebP, 5 MB each)</label>
+        <label htmlFor="photoFiles" className="text-sm text-stone">Photos (up to {MAX_PHOTOS}, JPEG, PNG or WebP, 5 MB each){stone && `. Leave empty to keep the current ${stone.photos.length}; new photos replace them all.`}</label>
         <input id="photoFiles" name="photoFiles" type="file" multiple accept="image/jpeg,image/png,image/webp" className="text-sm text-stone file:mr-4 file:rounded-sm file:border file:border-line file:bg-vault file:px-3 file:py-2 file:text-ivory" />
       </div>
       <div className="flex flex-col gap-1.5">
-        <label htmlFor="certFile" className="text-sm text-stone">Certificate (PDF, 10 MB). Buyers never see this file.</label>
+        <label htmlFor="certFile" className="text-sm text-stone">Certificate (PDF, 10 MB). Approved buyers can view it through a short-lived link; it is never public.{stone?.certificate_path && ' Leave empty to keep the current one.'}</label>
         <input id="certFile" name="certFile" type="file" accept="application/pdf" className="text-sm text-stone file:mr-4 file:rounded-sm file:border file:border-line file:bg-vault file:px-3 file:py-2 file:text-ivory" />
       </div>
-      <Button type="submit" disabled={pending} className="mt-2 self-start">{pending ? 'Uploading and saving…' : 'Submit for factory check'}</Button>
+      <Button type="submit" disabled={pending} className="mt-2 self-start">{pending ? 'Uploading and saving…' : stone ? 'Save changes' : 'Submit for factory check'}</Button>
     </form>
   )
 }

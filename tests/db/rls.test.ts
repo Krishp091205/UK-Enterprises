@@ -96,7 +96,7 @@ describe('reserve_stone', () => {
 describe('collector_applications', () => {
   it('anon can insert, cannot select', async () => {
     const ins = await anon.from('collector_applications').insert({
-      full_name: 'A', email: 'a@x.test', phone: '1', business_name: 'B', city: 'Jaipur',
+      full_name: 'A', email: `a-${Date.now()}@x.test`, phone: '1', business_name: 'B', city: 'Jaipur',
     })
     expect(ins.error).toBeNull()
     const sel = await anon.from('collector_applications').select('id')

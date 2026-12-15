@@ -157,6 +157,9 @@ async function main() {
   const open = await ensureUser('seller@demo.uke', 'seller', { seller_kind: 'open', full_name: 'Rohan Shah', business_name: 'Shah Gems' })
   const priv = await ensureUser('private@demo.uke', 'seller', { seller_kind: 'private', full_name: 'UK Enterprises', business_name: 'UK Enterprises Collection' })
 
+  // Local demo only: buyers can use the demo checkout. A live database keeps it off.
+  await must(sb.from('payment_settings').update({ demo_checkout: true }).eq('id', true).select('id'), 'demo checkout on')
+
   // Clean slate for everything the demo accounts own.
   const sellerIds = [open, priv]
   const old = await must(sb.from('stones').select('id').in('seller_id', sellerIds), 'list stones')

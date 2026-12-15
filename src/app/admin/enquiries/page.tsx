@@ -16,7 +16,7 @@ const fmt = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numer
 export default async function EnquiriesPage() {
   await requireRole('admin')
   const supabase = await createClient()
-  const [{ data }, { data: reserved }, { data: unfinished }, { data: holds }] = await Promise.all([
+  const loads = await Promise.all([
     supabase.from('enquiries')
       .select('id,kind,message,admin_reply,status,created_at,buyer:profiles(full_name,business_name),stone:stones(id,title,price_inr,status)')
       .in('status', ['open', 'replied']).order('created_at', { ascending: false }),
@@ -24,6 +24,9 @@ export default async function EnquiriesPage() {
     supabase.from('orders').select('stone_id,buyer:profiles(full_name,business_name)').neq('status', 'paid_out'),
     supabase.from('enquiries').select('stone_id,buyer:profiles(full_name,business_name)').eq('kind', 'reservation').in('status', ['open', 'replied']),
   ])
+  const failed = loads.find((r) => r.error)
+  if (failed) throw failed.error // show the error page, not an empty list that looks real
+  const [{ data }, { data: reserved }, { data: unfinished }, { data: holds }] = loads
   type B = { full_name: string | null; business_name: string | null } | null
   const name = (b: B) => (b ? b.full_name ?? b.business_name ?? 'Unnamed buyer' : 'Unknown buyer')
   const holder = new Map<string, string>()

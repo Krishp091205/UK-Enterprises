@@ -17,7 +17,11 @@ export default async function PayPage({ params }: PageProps<'/pay/[orderId]'>) {
     .from('orders').select('id,stone_id,amount_inr,status,payment_ref').eq('id', orderId).maybeSingle()
   if (error && error.code !== '22P02') throw new Error('Could not load order')
   if (!order) notFound()
-  const { data: stone } = await supabase.from('stones').select('title,carat').eq('id', order.stone_id).maybeSingle()
+  const [{ data: stone }, { data: settings }] = await Promise.all([
+    supabase.from('stones').select('title,carat').eq('id', order.stone_id).maybeSingle(),
+    supabase.from('payment_settings').select('demo_checkout').maybeSingle(),
+  ])
+  const demoCheckout = settings?.demo_checkout === true // off unless switched on; a failed read keeps it off
   const title = stone?.title ?? 'Your stone'
   const awaiting = order.status === 'awaiting_payment'
 
@@ -35,9 +39,17 @@ export default async function PayPage({ params }: PageProps<'/pay/[orderId]'>) {
           </div>
         </section>
         <div className="flex flex-col gap-5">
-          <DemoBanner />
-          {awaiting ? (
+          {awaiting && demoCheckout && <DemoBanner />}
+          {awaiting && demoCheckout ? (
             <CheckoutForm orderId={order.id} amount={order.amount_inr} />
+          ) : awaiting ? (
+            <div className="border border-line bg-vault p-8">
+              <p className="font-display text-3xl font-semibold">Pay UK Enterprises directly</p>
+              <p className="mt-3 leading-relaxed text-stone">
+                Pay the amount due as agreed with UK Enterprises. Once your payment arrives, we mark this order paid and it shows here and on your dashboard.
+              </p>
+              <Link href="/buyer" className="mt-8 inline-block text-gold hover:text-gold-bright">Back to your dashboard</Link>
+            </div>
           ) : (
             <div className="border border-emerald/60 bg-vault p-8">
               <p className="font-display text-4xl font-semibold text-emerald">{ORDER_LABEL[order.status as OrderStatus] ?? order.status}</p>

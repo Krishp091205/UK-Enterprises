@@ -13,7 +13,8 @@ const fmt = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numer
 async function Applications() {
   await requireRole('admin')
   const supabase = await createClient()
-  const { data } = await supabase.from('collector_applications').select('*').order('created_at', { ascending: false })
+  const { data, error } = await supabase.from('collector_applications').select('*').order('created_at', { ascending: false })
+  if (error) throw error
   const apps = (data ?? []) as App[]
   const pending = apps.filter((a) => a.status === 'pending')
   const done = apps.filter((a) => a.status !== 'pending').slice(0, 20)

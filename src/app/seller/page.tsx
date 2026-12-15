@@ -6,6 +6,7 @@ import { requireRole } from '@/lib/auth'
 import { formatINR } from '@/lib/format'
 import { ownPaths, signPhotos } from '@/lib/stoneData'
 import { createClient } from '@/lib/supabase/server'
+import { RemoveButton } from './RemoveButton'
 
 export const instant = false
 
@@ -22,10 +23,13 @@ type Sale = { id: string; stone_id: string; amount_inr: number; commission_inr: 
 export default async function SellerPage() {
   const profile = await requireRole('seller')
   const supabase = await createClient()
-  const [{ data: stoneRows }, { data: saleRows }] = await Promise.all([
+  const loads = await Promise.all([
     supabase.from('stones').select('id,title,carat,price_inr,status,check_note,photos').eq('seller_id', profile.id).order('created_at', { ascending: false }),
     supabase.from('seller_orders').select('id,stone_id,amount_inr,commission_inr,status').order('created_at', { ascending: false }),
   ])
+  const failed = loads.find((r) => r.error)
+  if (failed) throw failed.error // show the error page, not an empty list that looks real
+  const [{ data: stoneRows }, { data: saleRows }] = loads
   const stones = ((stoneRows ?? []) as Row[]).map((s) => ({ ...s, photos: ownPaths(s.photos, profile.id) }))
   const sales = (saleRows ?? []) as Sale[]
   const titles = new Map(stones.map((s) => [s.id, s.title]))
@@ -67,6 +71,12 @@ export default async function SellerPage() {
                 <p className="text-sm text-stone">{s.carat} ct, {formatINR(s.price_inr)}</p>
                 {s.status === 'rejected' && s.check_note && (
                   <p className="border-l-2 border-ruby pl-3 text-sm text-ruby">Check note: {s.check_note}</p>
+                )}
+                {(s.status === 'pending_check' || s.status === 'rejected') && (
+                  <div className="flex items-start gap-3">
+                    <Link href={`/seller/${s.id}/edit`} className={buttonClass('outline')} aria-label={`Edit ${s.title}`}>Edit</Link>
+                    <RemoveButton id={s.id} title={s.title} />
+                  </div>
                 )}
               </div>
             </li>

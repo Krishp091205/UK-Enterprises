@@ -29,7 +29,8 @@ export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
   const urls = await signPhotos(photos)
   let certUrl: string | null = null
   const certPath = ownPaths(stone.certificate_path ? [stone.certificate_path] : [], stone.seller_id)[0]
-  if (user && certPath) {
+  // Certificates are for approved accounts only (spec: signed URLs, never public).
+  if (profile?.status === 'approved' && certPath) {
     const { data } = await createAdminClient().storage.from('certificates').createSignedUrl(certPath, 60)
     certUrl = data?.signedUrl ?? null
   }
@@ -84,6 +85,8 @@ export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
               <a href={certUrl} target="_blank" rel="noreferrer" className="text-gold hover:text-gold-bright">View certificate (link expires in 1 minute)</a>
             ) : !user ? (
               <Link href="/login" className="text-gold hover:text-gold-bright">Log in to view certificate</Link>
+            ) : certPath && profile?.status !== 'approved' ? (
+              <span className="text-stone">Certificates are shown once your account is approved</span>
             ) : (
               <span className="text-stone">No certificate on file</span>
             )}

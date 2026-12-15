@@ -3,7 +3,7 @@ import { formatINR } from '@/lib/format'
 import { ORDER_LABEL, type OrderStatus } from '@/lib/orders'
 import { paymentsSummary } from '@/lib/payments'
 import { createClient } from '@/lib/supabase/server'
-import { CancelButton, PayoutButton } from '../AdminControls'
+import { AwaitingPaymentControls, PayoutButton } from '../AdminControls'
 
 export const instant = false
 
@@ -18,10 +18,11 @@ const ACTION: Partial<Record<OrderStatus, string>> = { paid: 'Start payout', pay
 export default async function PaymentsPage() {
   await requireRole('admin')
   const supabase = await createClient()
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('orders')
     .select('id,amount_inr,commission_inr,status,payment_ref,stone:stones(title,seller:profiles(seller_kind)),buyer:profiles(full_name,business_name)')
     .order('created_at', { ascending: false })
+  if (error) throw error
   const orders = (data ?? []) as unknown as Row[]
   const s = paymentsSummary(orders)
   const tiles = [
@@ -78,7 +79,7 @@ export default async function PaymentsPage() {
                   </td>
                   <td className={td}>{ORDER_LABEL[o.status]}</td>
                   <td className={`${td} font-mono text-xs text-stone`}>{o.payment_ref ?? '-'}</td>
-                  <td className={td}>{action ? <PayoutButton orderId={o.id} label={action} /> : o.status === 'awaiting_payment' ? <CancelButton orderId={o.id} /> : null}</td>
+                  <td className={td}>{action ? <PayoutButton orderId={o.id} label={action} /> : o.status === 'awaiting_payment' ? <AwaitingPaymentControls orderId={o.id} /> : null}</td>
                 </tr>
               )
             })}

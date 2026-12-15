@@ -26,9 +26,13 @@ export function ApplyForm() {
         if ('error' in r) setError(r.error)
         else setDone(true)
       })}
-      className="flex flex-col gap-4"
+      className="relative flex flex-col gap-4"
     >
       {error && <p role="alert" className="border-l-2 border-ruby bg-vault px-3 py-2 text-sm text-ruby">{error}</p>}
+      <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+        <label htmlFor="website">Website</label>
+        <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" />
+      </div>
       <Input id="full_name" label="Full name" required maxLength={200} autoComplete="name" />
       <Input id="email" label="Email" type="email" required maxLength={200} autoComplete="email" />
       <Input id="phone" label="Phone" type="tel" required maxLength={200} autoComplete="tel" />
