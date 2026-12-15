@@ -1,7 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { commission } from './format'
 import { findUserIdByEmail } from './collectors'
-import { nextStatus, type OrderStatus } from './orders'
 
 type Result = { ok: true } | { error: string }
 const NOTE_LIMIT = 1000
