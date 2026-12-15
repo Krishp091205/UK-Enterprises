@@ -45,7 +45,7 @@ export default async function EnquiriesPage({ searchParams }: PageProps<'/admin/
   const held = new Set((unfinished ?? []).map((o) => o.stone_id as string))
   return (
     <section className="mx-auto w-full max-w-6xl px-6 py-12">
-      <h1 className="font-display text-4xl font-semibold">Enquiries ({total})</h1>
+      <h1 className="font-display text-4xl font-semibold">Enquiries{loads[0].count != null && ` (${total})`}</h1>
       {enquiries.length === 0 ? (
         page === 1 && <p className="mt-6 border border-line px-6 py-10 text-stone">No open enquiries.</p>
       ) : (

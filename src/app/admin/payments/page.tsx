@@ -63,7 +63,7 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
         ))}
       </dl>
 
-      <h2 className="mt-12 font-display text-2xl font-semibold">Orders ({total})</h2>
+      <h2 className="mt-12 font-display text-2xl font-semibold">Orders{list.count != null && ` (${total})`}</h2>
       <div className="mt-3 overflow-x-auto border border-line">
         <table className="w-full min-w-[56rem] text-sm">
           <thead className="bg-vault">

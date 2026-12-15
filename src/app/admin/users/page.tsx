@@ -54,7 +54,7 @@ export default async function UsersPage({ searchParams }: PageProps<'/admin/user
       <p className="mt-1 text-sm text-stone">Their stones show as UK Enterprises Collection, and payouts go to UK Enterprises.</p>
       <div className="mt-4 border border-line bg-vault p-5"><SupplierForm /></div>
 
-      <h2 className="mt-12 font-display text-2xl font-semibold">All users ({total})</h2>
+      <h2 className="mt-12 font-display text-2xl font-semibold">All users{allRes.count != null && ` (${total})`}</h2>
       <div className="mt-3 overflow-x-auto border border-line">
         <table className="w-full min-w-[40rem] text-sm">
           <thead className="bg-vault"><tr>{['Name', 'Business', 'Type', 'Status'].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
