@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { demoCookie } from './auth'
+import { demoCookie, staleCookie } from './auth'
 
 // No browser needed: bad links and odd input must give a page or a not-found, never the error page.
 const Z = '00000000-0000-0000-0000-000000000000'
@@ -36,4 +36,14 @@ test('login and signup show only known messages, never text from the link', asyn
     expect(await (await request.get(`${page}?error=bad_email`)).text()).toContain('Enter a valid email address.')
   }
   expect(await (await request.get('/login?notice=check_email')).text()).toContain('Check your email to confirm your account')
+})
+
+test('an expired session refreshes, and a broken cookie acts as signed out', async ({ request }) => {
+  const stale = await request.get('/buyer', { headers: { cookie: staleCookie(await demoCookie('buyer')) }, maxRedirects: 0 })
+  expect(await stale.text()).not.toContain('NEXT_REDIRECT')
+  expect(stale.headers()['set-cookie']).toContain('-auth-token')
+  const broken = await request.get('/buyer', { headers: { cookie: 'sb-127-auth-token=base64-bm9wZQ' }, maxRedirects: 0 })
+  const html = await broken.text()
+  expect(html).toMatch(/NEXT_REDIRECT;[a-z]*;\/login;/)
+  expect(html).not.toContain('This page could not be loaded')
 })
