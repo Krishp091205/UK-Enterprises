@@ -28,3 +28,12 @@ for (const who of ['anon', 'buyer', 'seller', 'admin']) {
     }
   })
 }
+
+test('login and signup show only known messages, never text from the link', async ({ request }) => {
+  const fake = 'Your account is locked, call 555'
+  for (const page of ['/login', '/signup']) {
+    expect(await (await request.get(`${page}?error=${encodeURIComponent(fake)}`)).text()).not.toContain(fake)
+    expect(await (await request.get(`${page}?error=bad_email`)).text()).toContain('Enter a valid email address.')
+  }
+  expect(await (await request.get('/login?notice=check_email')).text()).toContain('Check your email to confirm your account')
+})

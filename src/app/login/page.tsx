@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { signIn, signInDemo } from '@/app/auth/actions'
+import { message } from '@/lib/messages'
 import { AuthCard } from '@/components/AuthCard'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
@@ -12,7 +13,7 @@ export const instant = false
 export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
   const { error, notice } = await searchParams
   return (
-    <AuthCard title="Log in" error={error as string | undefined} notice={notice as string | undefined}>
+    <AuthCard title="Log in" error={message(error)} notice={message(notice)}>
       <form action={signIn} className="flex flex-col gap-4">
         <Input id="email" label="Email" type="email" required autoComplete="email" />
         <Input id="password" label="Password" type="password" required autoComplete="current-password" />

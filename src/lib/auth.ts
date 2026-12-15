@@ -38,7 +38,7 @@ export async function requireRole(
     const { data: { user } } = await supabase.auth.getUser()
     if (user) {
       await supabase.auth.signOut()
-      redirect('/login?error=' + encodeURIComponent('Account setup incomplete — please sign up again.'))
+      redirect('/login?error=setup_incomplete')
     }
     redirect('/login')
   }
