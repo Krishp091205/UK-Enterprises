@@ -50,3 +50,15 @@ test('logging in as another account switches accounts cleanly', async ({ page })
   await page.goto('/buyer')
   await expect(page).toHaveURL(/\/seller$/)
 })
+
+test('signing out in one tab signs the other tabs of the same browser out too', async ({ browser }) => {
+  const ctx = await browser.newContext()
+  const [pa, pb] = [await ctx.newPage(), await ctx.newPage()]
+  await logIn(pa, 'buyer')
+  await pb.goto('/buyer')
+  await expect(pb).toHaveURL(/\/buyer$/)
+  await pa.getByRole('button', { name: 'Sign out' }).click()
+  await expect(pa).toHaveURL(/\/$/)
+  await pb.goto('/buyer')
+  await expect(pb).toHaveURL(/\/login$/)
+})
