@@ -123,6 +123,21 @@ describe('profiles', () => {
     const { data } = await service().from('profiles').select('role,buyer_tier,status').eq('id', id).single()
     expect(data).toEqual({ role: 'buyer', buyer_tier: 'open', status: 'approved' })
   })
+  it('a seller cannot make themselves a private seller, and no one can edit another profile', async () => {
+    const { error } = await seller.from('profiles').update({ seller_kind: 'private' }).eq('id', sellerId)
+    expect(error).not.toBeNull()
+    const buyerId = await userId(buyer)
+    await seller.from('profiles').update({ full_name: 'Changed by seller' }).eq('id', buyerId)
+    const { data } = await service().from('profiles').select('seller_kind').eq('id', sellerId).single()
+    expect(data).toEqual({ seller_kind: 'open' })
+    const { data: b } = await service().from('profiles').select('full_name').eq('id', buyerId).single()
+    expect(b?.full_name).not.toBe('Changed by seller')
+  })
+  it('names are limited to 200 characters', async () => {
+    const id = await userId(buyer)
+    expect((await buyer.from('profiles').update({ full_name: 'x'.repeat(201) }).eq('id', id)).error).not.toBeNull()
+    expect((await buyer.from('profiles').update({ full_name: 'Asha' }).eq('id', id)).error).toBeNull()
+  })
   it('signup trigger ignores admin/collector self-signup', async () => {
     const { data, error } = await service().auth.admin.createUser({
       email: `evil-${Date.now()}@test.local`, password: 'Test-pass-123!', email_confirm: true,
