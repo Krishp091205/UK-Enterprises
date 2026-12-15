@@ -57,7 +57,7 @@ export default async function BuyerPage() {
             <li key={e.id} className="bg-vault p-5">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                 <Link href={`/stone/${e.stone_id}`} className="font-display text-2xl font-semibold hover:text-gold-bright">{titleOf(e.stone_id)}</Link>
-                <span className="text-xs text-stone">{e.status === 'open' ? 'Open' : 'Closed'}</span>
+                <span className="text-xs text-stone">{e.status === 'open' ? 'Open' : e.status === 'replied' ? 'Replied' : 'Closed'}</span>
               </div>
               <p className="mt-2 text-sm text-stone">You wrote: <span className="text-ivory">{e.message}</span></p>
               {e.admin_reply ? (
