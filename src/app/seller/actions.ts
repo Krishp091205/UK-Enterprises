@@ -31,6 +31,7 @@ export async function createStone(form: FormData): Promise<Result> {
   if (!(await uploadsExist(supabase, parsed.value))) return { error: 'Upload not found — please try again' }
   // Status is forced to pending_check by a DB trigger; RLS limits inserts to approved sellers.
   const { error } = await supabase.from('stones').insert({ ...parsed.value, seller_id: profile.id })
+  if (error?.message.includes('listing rate limit')) return { error: 'You have added 40 listings in the last hour. Wait a while, then add the rest.' }
   if (error) return { error: 'The stone could not be saved. Check the details and try again.' }
   return { ok: true }
 }

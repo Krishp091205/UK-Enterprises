@@ -47,3 +47,20 @@ describe('sign-in limit', () => {
     expect(got).toEqual([true, true, true, false])
   })
 })
+
+describe('listing and application limits', () => {
+  it('a seller can add 40 listings in an hour, then is refused', async () => {
+    const seller = await asUser('seller')
+    const id = await userId(seller)
+    const row = { seller_id: id, title: 'limit test', category: 'diamond', nature: 'natural', carat: 1 }
+    const rs = await Promise.all(Array.from({ length: 42 }, () => seller.from('stones').insert(row)))
+    expect(rs.filter((r) => !r.error)).toHaveLength(40)
+    expect(rs.filter((r) => r.error?.message.includes('listing rate limit reached'))).toHaveLength(2)
+  })
+
+  it('the server is not held to the visitor application cap', async () => {
+    const { error } = await service().from('collector_applications')
+      .insert({ full_name: 'x', email: `cap-${crypto.randomUUID()}@test.local`, phone: '1', business_name: 'x', city: 'x' })
+    expect(error).toBeNull()
+  })
+})
