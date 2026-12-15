@@ -16,6 +16,8 @@ export async function sendEnquiry(stoneId: string, message: string): Promise<Res
   const { error } = await supabase.from('enquiries').insert({ stone_id: stoneId, buyer_id: profile.id, message: text })
   // 23505: the database allows one open enquiry per stone and buyer (migration 0016).
   if (error?.code === '23505') return { error: 'You already asked about this stone. We will reply in your account, and you can write again after that.' }
+  // Migration 0017: at most 20 enquiries a buyer per hour.
+  if (error?.message.includes('enquiry rate limit reached')) return { error: 'You have sent a lot of enquiries in the last hour. Please wait a while before sending more.' }
   if (error) return { error: 'Your enquiry could not be sent. Please try again.' }
   revalidatePath('/buyer')
   return { ok: true }
