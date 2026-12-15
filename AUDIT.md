@@ -28,6 +28,7 @@ Branch: `fix/audit-2026-12-15`. Started 15 Dec 2026. Nothing here is merged to `
 | Storage | Replaced or removed photos and certificates were left behind | Policy `seller_delete_unused_files` lets a seller delete their own files that no listing uses; removal cleans up files |
 | Collector form | The same email could send many pending applications | Unique index on pending applications per email; a repeat is treated as success without saying the email already applied |
 | Admin | Approving a collector scanned every auth user to find the email | `find_user_id_by_email` function, callable by the server only |
+| Collector form spam | No bot check at all | Hidden honeypot field: a filled one gets a normal "received" reply and nothing is stored. Not a captcha; add one if spam gets through |
 | Code | Unused imports in `src/lib/admin.ts` | Removed |
 | Dependencies | Patch updates available | tailwindcss and @tailwindcss/turbopack 4.3.5, @types/react 19.3.4 |
 | Tests | One RLS test failed when run twice on the same database | Unique email per run |
@@ -40,7 +41,6 @@ New tests: `tests/db/limits.test.ts`, `tests/db/cleanup.test.ts`.
 |---|---|
 | Payments are a demo | `pay_demo` lets a buyer mark their own order paid. Needs the owner's decision: online payment, or enquiries only |
 | Demo mode on the live site | Must be off before launch (`NEXT_PUBLIC_DEMO_MODE` unset or false) |
-| Collector form spam | No captcha or other bot check |
 | Seller edit screen | Database already allows edits to listings waiting for a check or rejected; there is no edit page yet |
 | UKE-0008 (buyer and seller pages fail on deploy) | The build passes even with no env vars, so this is most likely a runtime problem: missing Supabase env vars on Vercel, or migrations not applied to the hosted database |
 | Migration 0012 on the hosted database | Its unique index fails if the hosted database already has two pending applications for one email; remove the duplicates first |
