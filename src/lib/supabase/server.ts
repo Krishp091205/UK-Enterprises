@@ -9,6 +9,8 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      // No automatic retries: with the database down, each read waited Retry-After (32 s) three times, so pages hung ~96 s.
+      db: { retry: false },
       cookies: {
         getAll: () => cookieStore.getAll(),
         setAll(list) {
