@@ -8,4 +8,6 @@ export const DEMO_ACCOUNTS = {
 } as const
 
 export type DemoKey = keyof typeof DEMO_ACCOUNTS
-export const demoEnabled = () => process.env.NEXT_PUBLIC_DEMO_MODE === 'true'
+// Never on Vercel production: the demo logins (admin included) share a public password.
+export const demoEnabled = () =>
+  process.env.NEXT_PUBLIC_DEMO_MODE === 'true' && process.env.VERCEL_ENV !== 'production'
