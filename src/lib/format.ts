@@ -10,3 +10,10 @@ export function formatINR(n: number | null): string {
 export function commission(amountInr: number): number {
   return Math.round(amountInr * COMMISSION_RATE)
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** True for a well-formed id; anything else is "not found" without asking the database. */
+export function isUuid(s: string): boolean {
+  return UUID.test(s)
+}

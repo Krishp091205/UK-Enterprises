@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { DemoBanner } from '@/components/DemoBanner'
 import { requireRole } from '@/lib/auth'
-import { formatINR } from '@/lib/format'
+import { formatINR, isUuid } from '@/lib/format'
 import { ORDER_LABEL, type OrderStatus } from '@/lib/orders'
 import { createClient } from '@/lib/supabase/server'
 import { CheckoutForm } from './CheckoutForm'
@@ -14,6 +14,7 @@ export const instant = false
 export default async function PayPage({ params }: PageProps<'/pay/[orderId]'>) {
   const { orderId } = await params
   await requireRole('buyer')
+  if (!isUuid(orderId)) notFound()
   const supabase = await createClient()
   const { data: order, error } = await supabase
     .from('orders').select('id,stone_id,amount_inr,status,payment_ref').eq('id', orderId).maybeSingle()

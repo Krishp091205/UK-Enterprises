@@ -3,7 +3,7 @@ import { cache } from 'react'
 import { notFound } from 'next/navigation'
 import { Placeholder, natureLabel } from '@/components/StoneCard'
 import { buttonClass } from '@/components/ui/Button'
-import { formatINR } from '@/lib/format'
+import { formatINR, isUuid } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
 import { getProfile } from '@/lib/auth'
 import { BuyerActions } from './BuyerActions'
@@ -17,6 +17,7 @@ const COLUMNS =
 // One query per visit, shared by the tab title and the page.
 const loadStone = cache(async (id: string) => {
   const supabase = await createClient() // RLS: collector-tier rows are invisible to non-collectors
+  if (!isUuid(id)) return { supabase, stone: null }
   const { data: stone, error } = await supabase
     .from('stones').select(COLUMNS).eq('id', id).in('status', ['verified', 'reserved']).maybeSingle()
   // An invalid uuid is a "not found"; any other error is a real failure.
