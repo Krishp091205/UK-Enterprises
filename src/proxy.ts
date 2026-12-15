@@ -1,9 +1,13 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { botBlock } from '@/lib/bots'
 import { timedFetch } from '@/lib/supabase/timedFetch'
 
 // Next.js 16 renamed middleware to proxy. Refreshes the Supabase session cookie.
 export async function proxy(request: NextRequest) {
+  // Turned away before any sign-in check, so scanners cost the database nothing.
+  const blocked = botBlock(request.nextUrl.pathname, request.headers.get('user-agent'))
+  if (blocked) return new NextResponse(null, { status: blocked })
   let response = NextResponse.next({ request })
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,

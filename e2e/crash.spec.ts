@@ -48,3 +48,14 @@ test('an expired session refreshes, and a broken cookie acts as signed out', asy
   expect(html).toMatch(/NEXT_REDIRECT;[a-z]*;\/login;/)
   expect(html).not.toContain('This page could not be loaded')
 })
+
+test('pages carry the script rules, and scanners are turned away', async ({ request }) => {
+  const csp = (await request.get('/')).headers()['content-security-policy']
+  expect(csp).toContain("script-src 'self'")
+  expect(csp).toContain("frame-ancestors 'none'")
+  expect(csp).not.toContain('unsafe-eval')
+  expect((await request.get('/.env')).status()).toBe(404)
+  expect((await request.get('/wp-login.php')).status()).toBe(404)
+  expect((await request.get('/', { headers: { 'user-agent': 'sqlmap/1.8' } })).status()).toBe(403)
+  expect((await request.get('/catalogue')).status()).toBe(200)
+})
