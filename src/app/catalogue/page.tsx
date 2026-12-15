@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Filters } from '@/components/Filters'
 import { StoneCard } from '@/components/StoneCard'
+import { Pager, pageNumber } from '@/components/Pager'
 import { buttonClass } from '@/components/ui/Button'
 import { createClient } from '@/lib/supabase/server'
 import { parseFilters } from '@/lib/stones'
@@ -15,7 +16,7 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
   const params = new URLSearchParams()
   for (const [k, v] of Object.entries(raw)) if (typeof v === 'string') params.set(k, v)
   const f = parseFilters(params)
-  const page = Math.min(1000, Math.max(1, Math.floor(Number(params.get('page'))) || 1))
+  const page = pageNumber(params.get('page'))
 
   const supabase = await createClient() // RLS decides which tiers are visible
   let q = supabase.from('stones').select(`${CARD_COLUMNS},seller_id`, { count: 'exact' }).in('status', ['verified', 'reserved'])
@@ -76,13 +77,7 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
           ))}
         </ul>
       )}
-      {(page > 1 || page * PAGE_SIZE < total) && (
-        <nav aria-label="Catalogue pages" className="mt-10 flex items-center justify-between gap-4 text-sm">
-          {page > 1 ? <Link href={pageHref(page - 1)} className={buttonClass('outline')}>Previous</Link> : <span />}
-          <span className="text-stone">Page {page} of {Math.max(1, Math.ceil(total / PAGE_SIZE))}</span>
-          {page * PAGE_SIZE < total ? <Link href={pageHref(page + 1)} className={buttonClass('outline')}>Next</Link> : <span />}
-        </nav>
-      )}
+      <Pager page={page} size={PAGE_SIZE} total={total} label="Catalogue pages" href={pageHref} />
     </div>
   )
 }
