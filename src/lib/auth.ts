@@ -20,24 +20,29 @@ export function homeFor(p: Pick<Profile, 'role' | 'status'>): string {
   return '/catalogue'
 }
 
-export async function getProfile(): Promise<Profile | null> {
+// failed: the profile read hit a fault (database down or slow), which must not be mistaken for a missing profile.
+async function loadProfile() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return null
-  const { data } = await supabase.from('profiles').select('*').eq('id', user.id).single()
-  return (data as Profile | null) ?? null
+  if (!user) return { supabase, user, profile: null, failed: false }
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle()
+  return { supabase, user, profile: (data as Profile | null) ?? null, failed: error !== null }
+}
+
+export async function getProfile(): Promise<Profile | null> {
+  return (await loadProfile()).profile
 }
 
 export async function requireRole(
   role: Role | Role[],
   opts?: { tier?: 'collector' },
 ): Promise<Profile> {
-  const profile = await getProfile()
+  const { supabase, user, profile, failed } = await loadProfile()
+  // Show the error page and keep them signed in; signing out here logged people out everywhere on a passing fault.
+  if (failed) throw new Error('Could not load the account')
   if (!profile) {
-    const supabase = await createClient()
-    const { data: { user } } = await supabase.auth.getUser()
     if (user) {
-      await supabase.auth.signOut()
+      await supabase.auth.signOut({ scope: 'local' })
       redirect('/login?error=setup_incomplete')
     }
     redirect('/login')
