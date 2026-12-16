@@ -1,9 +1,11 @@
+import { Pager, pageNumber } from '@/components/Pager'
 import { requireRole } from '@/lib/auth'
 import { formatINR } from '@/lib/format'
 import { ORDER_LABEL, type OrderStatus } from '@/lib/orders'
-import { paymentsSummary } from '@/lib/payments'
 import { createClient } from '@/lib/supabase/server'
 import { AwaitingPaymentControls, PayoutButton } from '../AdminControls'
+
+export const metadata = { title: 'Admin · Payments' }
 
 export const instant = false
 
@@ -15,21 +17,33 @@ type Row = {
 
 const ACTION: Partial<Record<OrderStatus, string>> = { paid: 'Start payout', payout_pending: 'Mark paid out' }
 
-export default async function PaymentsPage() {
+type Summary = { total_sales: number; commission_earned: number; pending_payments: number; payouts_due: number }
+
+const PAGE_SIZE = 50
+
+export default async function PaymentsPage({ searchParams }: PageProps<'/admin/payments'>) {
   await requireRole('admin')
+  const page = pageNumber((await searchParams).page)
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('orders')
-    .select('id,amount_inr,commission_inr,status,payment_ref,stone:stones(title,seller:profiles(seller_kind)),buyer:profiles(full_name,business_name)')
-    .order('created_at', { ascending: false })
-  if (error) throw error
-  const orders = (data ?? []) as unknown as Row[]
-  const s = paymentsSummary(orders)
+  const [list, sum] = await Promise.all([
+    supabase
+      .from('orders')
+      .select('id,amount_inr,commission_inr,status,payment_ref,stone:stones(title,seller:profiles(seller_kind)),buyer:profiles(full_name,business_name)', { count: 'exact' })
+      .order('created_at', { ascending: false }).order('id')
+      .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
+    supabase.rpc('payments_summary').single(),
+  ])
+  // PGRST103: the page is past the last order; show it as empty.
+  if (list.error && list.error.code !== 'PGRST103') throw list.error
+  if (sum.error) throw sum.error
+  const orders = (list.data ?? []) as unknown as Row[]
+  const total = list.count ?? orders.length
+  const s = sum.data as Summary
   const tiles = [
-    { label: 'Total sales', value: s.totalSales, note: 'Paid orders, all stages' },
-    { label: 'Commission earned', value: s.commissionEarned, note: '5% of paid orders' },
-    { label: 'Pending payments', value: s.pendingPayments, note: 'Buyers yet to pay' },
-    { label: 'Payouts due', value: s.payoutsDue, note: 'Owed to sellers now' },
+    { label: 'Total sales', value: s.total_sales, note: 'Paid orders, all stages' },
+    { label: 'Commission earned', value: s.commission_earned, note: '5% of paid orders' },
+    { label: 'Pending payments', value: s.pending_payments, note: 'Buyers yet to pay' },
+    { label: 'Payouts due', value: s.payouts_due, note: 'Owed to sellers now' },
   ]
   const th = 'px-3 py-2.5 text-left text-xs font-medium text-stone'
   const td = 'px-3 py-3 align-top'
@@ -37,7 +51,7 @@ export default async function PaymentsPage() {
   return (
     <section className="mx-auto w-full max-w-6xl px-6 py-12">
       <h1 className="font-display text-4xl font-semibold">Payments</h1>
-      <p className="mt-2 text-stone">Demo mode: no real money moves. Payout marks are a ledger only.</p>
+      <p className="mt-2 text-stone">Mark an order paid once its money reaches UK Enterprises. Payout marks are a record only: pay sellers outside the site.</p>
 
       <dl className="mt-8 grid grid-cols-2 gap-px border border-line bg-line lg:grid-cols-4">
         {tiles.map((t) => (
@@ -49,7 +63,7 @@ export default async function PaymentsPage() {
         ))}
       </dl>
 
-      <h2 className="mt-12 font-display text-2xl font-semibold">Orders</h2>
+      <h2 className="mt-12 font-display text-2xl font-semibold">Orders{list.count != null && ` (${total})`}</h2>
       <div className="mt-3 overflow-x-auto border border-line">
         <table className="w-full min-w-[56rem] text-sm">
           <thead className="bg-vault">
@@ -86,6 +100,7 @@ export default async function PaymentsPage() {
           </tbody>
         </table>
       </div>
+      <Pager page={page} size={PAGE_SIZE} total={total} label="Order pages" href={(n) => (n > 1 ? `/admin/payments?page=${n}` : '/admin/payments')} />
     </section>
   )
 }

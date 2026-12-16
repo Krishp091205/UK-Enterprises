@@ -12,7 +12,7 @@ const TABS: { id: PayMethod; label: string }[] = [
   { id: 'netbanking', label: 'Net banking' },
 ]
 const BANKS = ['State Bank of India', 'HDFC Bank', 'ICICI Bank', 'Axis Bank', 'Kotak Mahindra Bank']
-const field = 'w-full rounded-sm border border-line bg-vault px-3 py-2.5 text-ivory placeholder:text-stone/50 focus:border-gold'
+const field = 'w-full rounded-sm border border-line bg-vault px-3 py-2.5 text-ivory placeholder:text-stone/80 focus:border-gold'
 
 function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
@@ -50,7 +50,8 @@ export function CheckoutForm({ orderId, amount }: { orderId: string; amount: num
     if (problem) return setError(problem)
     setError(null)
     start(async () => {
-      const r = await payDemo(orderId, method)
+      // A dropped connection rejects the call; the payment may or may not have gone through, so say so.
+      const r = await payDemo(orderId, method).catch(() => ({ error: 'The connection dropped. Check your dashboard to see whether the payment went through before trying again.' }))
       if ('error' in r) return setError(r.error)
       setRef(r.ref)
     })

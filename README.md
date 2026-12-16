@@ -1,6 +1,6 @@
 # UK Enterprises
 
-A private marketplace for diamonds, gems, pearls and artificial stones. Open buyers browse a public catalogue, approved collectors also see the Collector Reserve, sellers list stones, and every stone is factory-checked by an admin before it goes live. Built with Next.js 16, Supabase (Postgres, RLS, Storage, Auth) and Tailwind 4. Payments are a demo: no real money moves.
+A private marketplace for diamonds, gems, pearls and artificial stones. Open buyers browse a public catalogue, approved collectors also see the Collector Reserve, sellers list stones, and every stone is factory-checked by an admin before it goes live. Built with Next.js 16, Supabase (Postgres, RLS, Storage, Auth) and Tailwind 4. Buyers enquire, reserve, or pay UK Enterprises directly; an admin confirms each payment. The card checkout is a demo that stays off on a live database.
 
 ## Run locally
 
@@ -56,4 +56,4 @@ npm run build     # production build
 6. Payments: the demo checkout stays off on a live database (only the local seed turns it on). Buyers pay UK Enterprises directly, and an admin enters the payment reference under Admin → Payments to mark the order paid. Buyers can also just enquire or reserve. To add a real payment provider later, replace `pay_demo` (migration 0014) with the provider's confirmation step, which marks the order paid the same way.
 7. Create your admin: sign up, then set `role = 'admin'` and `status = 'approved'` on that profile with the service role (SQL editor).
 
-> **Warning:** set `NEXT_PUBLIC_DEMO_MODE=false` (and do not run the seed, or delete the `@demo.uke` accounts) on any real deployment. Demo mode shows one-click logins with a publicly documented password, including an admin account.
+> **Warning:** set `NEXT_PUBLIC_DEMO_MODE=false` (and do not run the seed, or delete the `@demo.uke` accounts) on any real deployment. Demo mode shows one-click logins with a publicly documented password, including an admin account. The code also keeps demo mode off on Vercel production (`VERCEL_ENV=production`), so it only works locally and on preview deployments.

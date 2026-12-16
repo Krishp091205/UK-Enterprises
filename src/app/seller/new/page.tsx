@@ -2,6 +2,8 @@ import Link from 'next/link'
 import { NewStoneForm } from './NewStoneForm'
 import { requireRole } from '@/lib/auth'
 
+export const metadata = { title: 'New listing' }
+
 export const instant = false
 
 export default async function NewStonePage() {

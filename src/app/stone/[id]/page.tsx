@@ -1,26 +1,40 @@
 import Link from 'next/link'
+import { cache } from 'react'
 import { notFound } from 'next/navigation'
 import { Placeholder, natureLabel } from '@/components/StoneCard'
 import { buttonClass } from '@/components/ui/Button'
-import { formatINR } from '@/lib/format'
+import { formatINR, isUuid } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { getProfile } from '@/lib/auth'
+import { RESERVATION_HOURS, releaseExpiredReservations } from '@/lib/reservations'
 import { BuyerActions } from './BuyerActions'
-import { ownPaths, signPhotos } from '@/lib/stoneData'
+import { ownPaths, signCertificate, signPhotos } from '@/lib/stoneData'
 
 export const instant = false
 
 const COLUMNS =
   'seller_id,id,title,tier,category,nature,carat,clarity,colour,cut,price_inr,photos,certificate_path,status,seller_label'
 
-export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
-  const { id } = await params
+// One query per visit, shared by the tab title and the page.
+const loadStone = cache(async (id: string) => {
   const supabase = await createClient() // RLS: collector-tier rows are invisible to non-collectors
+  if (!isUuid(id)) return { supabase, stone: null }
+  await releaseExpiredReservations()
   const { data: stone, error } = await supabase
     .from('stones').select(COLUMNS).eq('id', id).in('status', ['verified', 'reserved']).maybeSingle()
   // An invalid uuid is a "not found"; any other error is a real failure.
   if (error && error.code !== '22P02') throw new Error('Could not load stone')
+  return { supabase, stone }
+})
+
+export async function generateMetadata({ params }: PageProps<'/stone/[id]'>) {
+  const { stone } = await loadStone((await params).id)
+  return { title: stone?.title ?? 'Stone' }
+}
+
+export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
+  const { id } = await params
+  const { supabase, stone } = await loadStone(id)
   if (!stone) notFound()
 
   const { data: { user } } = await supabase.auth.getUser()
@@ -31,8 +45,7 @@ export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
   const certPath = ownPaths(stone.certificate_path ? [stone.certificate_path] : [], stone.seller_id)[0]
   // Certificates are for approved accounts only (spec: signed URLs, never public).
   if (profile?.status === 'approved' && certPath) {
-    const { data } = await createAdminClient().storage.from('certificates').createSignedUrl(certPath, 60)
-    certUrl = data?.signedUrl ?? null
+    certUrl = await signCertificate(certPath, 60)
   }
 
   const reserved = stone.status === 'reserved'
@@ -99,7 +112,7 @@ export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
                 {!reserved && <Link href="/login" className={buttonClass()}>Reserve</Link>}
               </div>
             ) : profile?.role === 'buyer' && profile.status === 'approved' ? (
-              <BuyerActions stoneId={stone.id} canReserve={!reserved} />
+              <BuyerActions stoneId={stone.id} canReserve={!reserved} holdHours={RESERVATION_HOURS} />
             ) : null}
           </div>
         </div>

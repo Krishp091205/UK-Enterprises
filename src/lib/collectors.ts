@@ -38,6 +38,7 @@ export function parseApplication(get: (k: string) => unknown): { value: Applicat
 
 export async function submitApplicationCore(client: SupabaseClient, input: ApplicationInput): Promise<Result> {
   const { error } = await client.from('collector_applications').insert(input)
+  if (error?.message.includes('application rate limit')) return { error: 'We are getting a lot of applications right now. Please try again in an hour.' }
   // 23505: this email already has a pending application; report success without revealing that.
   if (error && error.code !== '23505') return { error: 'Could not submit your application. Please try again.' }
   return { ok: true }

@@ -23,9 +23,25 @@ export type StoneCard = {
 export async function signPhotos(paths: string[], expiresIn = 600): Promise<Map<string, string>> {
   const out = new Map<string, string>()
   if (paths.length === 0) return out
-  const { data } = await createAdminClient().storage.from('stone-photos').createSignedUrls(paths, expiresIn)
-  for (const row of data ?? []) if (row.path && row.signedUrl) out.set(row.path, row.signedUrl)
+  try {
+    const { data } = await createAdminClient().storage.from('stone-photos').createSignedUrls(paths, expiresIn)
+    for (const row of data ?? []) if (row.path && row.signedUrl) out.set(row.path, row.signedUrl)
+  } catch (e) {
+    // Photos are optional: a missing setting or storage fault shows the page without them, not an error page.
+    console.error('signPhotos failed', e)
+  }
   return out
+}
+
+/** Signs one certificate path with the service role, or null if signing fails (same reason as signPhotos). */
+export async function signCertificate(path: string, expiresIn: number): Promise<string | null> {
+  try {
+    const { data } = await createAdminClient().storage.from('certificates').createSignedUrl(path, expiresIn)
+    return data?.signedUrl ?? null
+  } catch (e) {
+    console.error('signCertificate failed', e)
+    return null
+  }
 }
 
 export { ownPaths } from '@/lib/stones'

@@ -1,5 +1,7 @@
 import { ApplyForm } from './ApplyForm'
 
+export const metadata = { title: 'Apply as a collector' }
+
 export default function ApplyPage() {
   return (
     <section className="mx-auto w-full max-w-xl px-6 py-16">

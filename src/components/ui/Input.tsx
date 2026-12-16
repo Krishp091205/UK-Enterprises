@@ -8,7 +8,7 @@ export function Input({ label, id, ...props }: InputHTMLAttributes<HTMLInputElem
         id={id}
         name={id}
         {...props}
-        className="rounded-sm border border-line bg-vault px-3 py-2.5 text-ivory placeholder:text-stone/50 focus:border-gold"
+        className="rounded-sm border border-line bg-vault px-3 py-2.5 text-ivory placeholder:text-stone/80 focus:border-gold"
       />
     </div>
   )

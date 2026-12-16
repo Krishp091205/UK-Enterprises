@@ -4,6 +4,9 @@ import { requireRole } from '@/lib/auth'
 import { formatINR } from '@/lib/format'
 import { ORDER_LABEL, type OrderStatus } from '@/lib/orders'
 import { createClient } from '@/lib/supabase/server'
+import { RESERVATION_HOURS, heldUntil, releaseExpiredReservations } from '@/lib/reservations'
+
+export const metadata = { title: 'My enquiries and orders' }
 
 export const instant = false
 
@@ -21,6 +24,7 @@ function Section({ title, empty, children, isEmpty }: { title: string; empty: st
 
 export default async function BuyerPage() {
   const profile = await requireRole('buyer')
+  await releaseExpiredReservations()
   const supabase = await createClient()
   const loads = await Promise.all([
     supabase.from('enquiries').select('id,stone_id,message,admin_reply,status,kind,created_at').eq('buyer_id', profile.id).order('created_at', { ascending: false }),
@@ -55,7 +59,7 @@ export default async function BuyerPage() {
             <li key={e.id} className="bg-vault p-5">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                 <Link href={`/stone/${e.stone_id}`} className="font-display text-2xl font-semibold hover:text-gold-bright">{titleOf(e.stone_id)}</Link>
-                <span className="text-xs text-stone">{e.status === 'open' ? 'Open' : 'Closed'}</span>
+                <span className="text-xs text-stone">{e.status === 'open' ? 'Open' : e.status === 'replied' ? 'Replied' : 'Closed'}</span>
               </div>
               <p className="mt-2 text-sm text-stone">You wrote: <span className="text-ivory">{e.message}</span></p>
               {e.admin_reply ? (
@@ -68,12 +72,15 @@ export default async function BuyerPage() {
         </ul>
       </Section>
 
-      <Section title="My reservations" isEmpty={reservations.length === 0} empty="No reservations yet. Reserve a verified stone to hold it while we arrange your order.">
+      <Section title="My reservations" isEmpty={reservations.length === 0} empty={`No reservations yet. Reserve a verified stone to hold it for ${RESERVATION_HOURS} hours while we arrange your order.`}>
         <ul className="divide-y divide-line border border-line">
           {reservations.map((e) => (
             <li key={e.id} className="flex flex-wrap items-baseline justify-between gap-x-4 bg-vault p-5">
               <Link href={`/stone/${e.stone_id}`} className="font-display text-2xl font-semibold hover:text-gold-bright">{titleOf(e.stone_id)}</Link>
               <span className="text-sm text-stone">{e.admin_reply ?? 'Awaiting reply'}</span>
+              <span className="w-full text-xs text-stone">
+                {e.status === 'closed' ? 'No longer held' : `Held until ${heldUntil(e.created_at)}`}
+              </span>
             </li>
           ))}
         </ul>

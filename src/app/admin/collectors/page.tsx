@@ -3,6 +3,8 @@ import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { ReviewButtons } from './ReviewButtons'
 
+export const metadata = { title: 'Admin · Collectors' }
+
 type App = {
   id: string; full_name: string; email: string; phone: string; business_name: string
   city: string; note: string | null; status: string; created_at: string
@@ -13,11 +15,14 @@ const fmt = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numer
 async function Applications() {
   await requireRole('admin')
   const supabase = await createClient()
-  const { data, error } = await supabase.from('collector_applications').select('*').order('created_at', { ascending: false })
-  if (error) throw error
-  const apps = (data ?? []) as App[]
-  const pending = apps.filter((a) => a.status === 'pending')
-  const done = apps.filter((a) => a.status !== 'pending').slice(0, 20)
+  const [p, d] = await Promise.all([
+    supabase.from('collector_applications').select('*').eq('status', 'pending').order('created_at', { ascending: false }),
+    supabase.from('collector_applications').select('*').neq('status', 'pending').order('created_at', { ascending: false }).limit(20),
+  ])
+  const failed = p.error ?? d.error
+  if (failed) throw failed
+  const pending = (p.data ?? []) as App[]
+  const done = (d.data ?? []) as App[]
   const th = 'px-3 py-2 text-left text-xs uppercase tracking-wider text-stone'
   const td = 'px-3 py-3 align-top'
   return (

@@ -1,15 +1,18 @@
 import Link from 'next/link'
 import { signUp } from '@/app/auth/actions'
+import { message } from '@/lib/messages'
 import { AuthCard } from '@/components/AuthCard'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+
+export const metadata = { title: 'Create an account' }
 
 export const instant = false
 
 export default async function SignupPage({ searchParams }: PageProps<'/signup'>) {
   const { error } = await searchParams
   return (
-    <AuthCard title="Create an account" error={error as string | undefined}>
+    <AuthCard title="Create an account" error={message(error)}>
       <form action={signUp} className="flex flex-col gap-4">
         <Input id="full_name" label="Full name" required autoComplete="name" />
         <Input id="business_name" label="Business name" autoComplete="organization" />

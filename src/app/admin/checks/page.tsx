@@ -1,10 +1,11 @@
 import { requireRole } from '@/lib/auth'
 import { Placeholder } from '@/components/StoneCard'
 import { formatINR } from '@/lib/format'
-import { ownPaths, signPhotos } from '@/lib/stoneData'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { ownPaths, signCertificate, signPhotos } from '@/lib/stoneData'
 import { createClient } from '@/lib/supabase/server'
 import { CheckControls } from '../AdminControls'
+
+export const metadata = { title: 'Admin · Stone checks' }
 
 export const instant = false
 
@@ -14,21 +15,23 @@ type S = {
   photos: string[] | null; certificate_path: string | null
 }
 
+// Each stone signs several file links, so the queue is shown oldest first in batches.
+const CHECKS_SHOWN = 30
+
 export default async function ChecksPage() {
   await requireRole('admin')
   const supabase = await createClient()
-  const { data, error } = await supabase.from('stones')
-    .select('id,seller_id,title,category,nature,carat,clarity,colour,cut,price_inr,photos,certificate_path')
-    .eq('status', 'pending_check').order('created_at')
+  const { data, error, count } = await supabase.from('stones')
+    .select('id,seller_id,title,category,nature,carat,clarity,colour,cut,price_inr,photos,certificate_path', { count: 'exact' })
+    .eq('status', 'pending_check').order('created_at').limit(CHECKS_SHOWN)
   if (error) throw error
   const stones = ((data ?? []) as S[]).map((s) => ({ ...s, photos: ownPaths(s.photos, s.seller_id) }))
   const urls = await signPhotos(stones.flatMap((s) => s.photos.slice(0, 3)), 300)
-  const svc = createAdminClient()
   const certs = new Map<string, string>()
   await Promise.all(stones.map(async (s) => {
     if (!s.certificate_path || !s.certificate_path.startsWith(`${s.seller_id}/`) || s.certificate_path.includes('..')) return
-    const { data: c } = await svc.storage.from('certificates').createSignedUrl(s.certificate_path, 300)
-    if (c?.signedUrl) certs.set(s.id, c.signedUrl)
+    const c = await signCertificate(s.certificate_path, 300)
+    if (c) certs.set(s.id, c)
   }))
   const spec = (s: S) => [
     ['Category', s.category], ['Nature', s.nature.replace('_', ' ')], ['Weight', `${s.carat} ct`],
@@ -36,8 +39,9 @@ export default async function ChecksPage() {
   ]
   return (
     <section className="mx-auto w-full max-w-6xl px-6 py-12">
-      <h1 className="font-display text-4xl font-semibold">Stone checks ({stones.length})</h1>
+      <h1 className="font-display text-4xl font-semibold">Stone checks ({count ?? stones.length})</h1>
       <p className="mt-2 text-stone">Compare the photos and certificate with the grading, then verify or reject.</p>
+      {(count ?? 0) > stones.length && <p className="mt-1 text-sm text-stone">Showing the oldest {stones.length}. The rest appear as these are done.</p>}
       {stones.length === 0 ? (
         <p className="mt-8 border border-line px-6 py-10 text-stone">No stones are waiting for a check.</p>
       ) : (

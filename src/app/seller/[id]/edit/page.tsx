@@ -3,13 +3,17 @@ import { notFound } from 'next/navigation'
 import { NewStoneForm } from '../../new/NewStoneForm'
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { isUuid } from '@/lib/format'
 import type { NewStone } from '@/lib/sellerStone'
+
+export const metadata = { title: 'Edit listing' }
 
 export const instant = false
 
 export default async function EditStonePage({ params }: PageProps<'/seller/[id]/edit'>) {
   const profile = await requireRole('seller')
   const { id } = await params
+  if (!isUuid(id)) notFound()
   const supabase = await createClient()
   const { data: stone, error } = await supabase.from('stones')
     .select('id,title,category,nature,carat,clarity,colour,cut,price_inr,photos,certificate_path,status')

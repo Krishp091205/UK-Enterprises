@@ -43,3 +43,7 @@ next-env.d.ts
 .superpowers/
 node_modules/
 .next/
+
+# playwright
+/test-results/
+/playwright-report/

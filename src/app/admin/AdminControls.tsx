@@ -8,7 +8,7 @@ import {
 } from './actions'
 
 type Result = { ok: true } | { error: string }
-const field = 'rounded-sm border border-line bg-ink px-3 py-2 text-sm text-ivory placeholder:text-stone/50 focus:border-gold'
+const field = 'rounded-sm border border-line bg-ink px-3 py-2 text-sm text-ivory placeholder:text-stone/80 focus:border-gold'
 
 function useRun() {
   const [error, setError] = useState<string | null>(null)

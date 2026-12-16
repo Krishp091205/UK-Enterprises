@@ -1,5 +1,7 @@
 import { SetPasswordForm } from './SetPasswordForm'
 
+export const metadata = { title: 'Set your password' }
+
 export default function SetPasswordPage() {
   return (
     <section className="mx-auto w-full max-w-md px-6 py-16">
