@@ -68,3 +68,35 @@ describe('reservation identity', () => {
     expect(await markPayoutCore(admin, o!.id)).toHaveProperty('error')
   })
 })
+
+describe('reservation time limit (migration 0018)', () => {
+  const age = (enq: string, hours: number) =>
+    service().from('enquiries').update({ created_at: new Date(Date.now() - hours * 3600_000).toISOString() }).eq('id', enq)
+
+  it('puts a stone back on sale once its hold is older than the limit, and leaves newer holds', async () => {
+    const buyer = await asUser('open_buyer')
+    const [oldId, newId] = [await stone(), await stone()]
+    const { data: oldEnq } = await buyer.rpc('reserve_stone', { stone: oldId })
+    const { data: newEnq } = await buyer.rpc('reserve_stone', { stone: newId })
+    await age(oldEnq as string, 25)
+    await age(newEnq as string, 23)
+    const { error } = await service().rpc('release_expired_reservations', { p_hours: 24 })
+    expect(error).toBeNull()
+    expect(await stoneStatus(oldId)).toBe('verified')
+    expect(await enqStatus(oldEnq as string)).toBe('closed')
+    expect(await stoneStatus(newId)).toBe('reserved')
+    expect(await enqStatus(newEnq as string)).toBe('open')
+  })
+
+  it('keeps a stone that already has an order, and only the server may run it', async () => {
+    const admin = await asUser('admin')
+    const buyer = await asUser('open_buyer')
+    const id = await stone()
+    const { data: enq } = await buyer.rpc('reserve_stone', { stone: id })
+    expect(await createOrderCore(admin, enq as string, 1000)).toEqual({ ok: true })
+    await age(enq as string, 48)
+    await service().rpc('release_expired_reservations', { p_hours: 24 })
+    expect(await stoneStatus(id)).toBe('reserved')
+    for (const c of [buyer, admin]) expect((await c.rpc('release_expired_reservations', { p_hours: 24 })).error).not.toBeNull()
+  })
+})
