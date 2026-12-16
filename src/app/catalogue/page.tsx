@@ -5,6 +5,7 @@ import { Pager, pageNumber } from '@/components/Pager'
 import { buttonClass } from '@/components/ui/Button'
 import { createClient } from '@/lib/supabase/server'
 import { parseFilters } from '@/lib/stones'
+import { releaseExpiredReservations } from '@/lib/reservations'
 import { CARD_COLUMNS, ownPaths, signPhotos, type StoneCard as Stone } from '@/lib/stoneData'
 
 export const metadata = { title: 'Catalogue' }
@@ -20,6 +21,7 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
   const f = parseFilters(params)
   const page = pageNumber(params.get('page'))
 
+  await releaseExpiredReservations()
   const supabase = await createClient() // RLS decides which tiers are visible
   let q = supabase.from('stones').select(`${CARD_COLUMNS},seller_id`, { count: 'exact' }).in('status', ['verified', 'reserved'])
   if (f.category) q = q.eq('category', f.category)

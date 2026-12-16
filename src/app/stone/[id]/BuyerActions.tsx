@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
 import { reserve, sendEnquiry } from './actions'
 
-export function BuyerActions({ stoneId, canReserve }: { stoneId: string; canReserve: boolean }) {
+export function BuyerActions({ stoneId, canReserve, holdHours }: { stoneId: string; canReserve: boolean; holdHours: number }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [message, setMessage] = useState('')
@@ -26,7 +26,7 @@ export function BuyerActions({ stoneId, canReserve }: { stoneId: string; canRese
     start(async () => {
       const r = await reserve(stoneId)
       if ('error' in r) return setNotice({ kind: 'error', text: r.error })
-      setNotice({ kind: 'ok', text: 'Stone reserved for you. Track it on your dashboard.' })
+      setNotice({ kind: 'ok', text: `Stone reserved for you for ${holdHours} hours. Track it on your dashboard.` })
       router.refresh()
     })
   }

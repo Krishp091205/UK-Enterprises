@@ -6,6 +6,7 @@ import { buttonClass } from '@/components/ui/Button'
 import { formatINR, isUuid } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
 import { getProfile } from '@/lib/auth'
+import { RESERVATION_HOURS, releaseExpiredReservations } from '@/lib/reservations'
 import { BuyerActions } from './BuyerActions'
 import { ownPaths, signCertificate, signPhotos } from '@/lib/stoneData'
 
@@ -18,6 +19,7 @@ const COLUMNS =
 const loadStone = cache(async (id: string) => {
   const supabase = await createClient() // RLS: collector-tier rows are invisible to non-collectors
   if (!isUuid(id)) return { supabase, stone: null }
+  await releaseExpiredReservations()
   const { data: stone, error } = await supabase
     .from('stones').select(COLUMNS).eq('id', id).in('status', ['verified', 'reserved']).maybeSingle()
   // An invalid uuid is a "not found"; any other error is a real failure.
@@ -110,7 +112,7 @@ export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
                 {!reserved && <Link href="/login" className={buttonClass()}>Reserve</Link>}
               </div>
             ) : profile?.role === 'buyer' && profile.status === 'approved' ? (
-              <BuyerActions stoneId={stone.id} canReserve={!reserved} />
+              <BuyerActions stoneId={stone.id} canReserve={!reserved} holdHours={RESERVATION_HOURS} />
             ) : null}
           </div>
         </div>

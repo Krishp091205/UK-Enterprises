@@ -2,6 +2,7 @@ import { Pager, pageNumber } from '@/components/Pager'
 import { requireRole } from '@/lib/auth'
 import { formatINR } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
+import { heldUntil, releaseExpiredReservations } from '@/lib/reservations'
 import { EnquiryControls, ReleaseButton } from '../AdminControls'
 
 export const metadata = { title: 'Admin · Enquiries' }
@@ -20,6 +21,7 @@ const PAGE_SIZE = 50
 
 export default async function EnquiriesPage({ searchParams }: PageProps<'/admin/enquiries'>) {
   await requireRole('admin')
+  await releaseExpiredReservations()
   const page = pageNumber((await searchParams).page)
   const supabase = await createClient()
   const loads = await Promise.all([
@@ -56,7 +58,7 @@ export default async function EnquiriesPage({ searchParams }: PageProps<'/admin/
               <li key={e.id} className="border border-line bg-vault p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                   <h2 className="font-display text-2xl font-semibold">{e.stone?.title ?? 'Removed stone'}</h2>
-                  <span className="text-xs text-stone">{fmt(e.created_at)} · {e.kind === 'reservation' ? 'Reservation · ' : ''}{e.status === 'replied' ? 'Replied' : 'Open'}</span>
+                  <span className="text-xs text-stone">{fmt(e.created_at)} · {e.kind === 'reservation' ? `Reservation until ${heldUntil(e.created_at)} · ` : ''}{e.status === 'replied' ? 'Replied' : 'Open'}</span>
                 </div>
                 <p className="mt-1 text-sm text-stone">
                   {e.buyer?.full_name ?? 'Unnamed buyer'}{e.buyer?.business_name ? `, ${e.buyer.business_name}` : ''}

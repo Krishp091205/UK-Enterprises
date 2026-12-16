@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
+import { releaseExpiredReservations } from '@/lib/reservations'
 
 type Result = { ok: true } | { error: string }
 
@@ -25,6 +26,7 @@ export async function sendEnquiry(stoneId: string, message: string): Promise<Res
 
 export async function reserve(stoneId: string): Promise<Result> {
   await requireRole('buyer')
+  await releaseExpiredReservations() // an expired hold must not block this buyer or count toward their 3
   const supabase = await createClient()
   const { error } = await supabase.rpc('reserve_stone', { stone: stoneId })
   if (error) {
