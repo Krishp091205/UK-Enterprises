@@ -9,6 +9,7 @@ import {
   approveSellerCore, cancelOrderCore, confirmPaymentCore, createOrderCore, createPrivateSupplierCore, markPayoutCore,
   rejectStoneCore, releaseReservationCore, replyEnquiryCore, verifyStoneCore,
 } from '@/lib/admin'
+import { later, notifyReleased, notifyReply } from '@/lib/email/alerts'
 
 type Result = { ok: true } | { error: string }
 const bad = { error: 'Invalid request.' } as const
@@ -50,7 +51,9 @@ export async function rejectStone(id: string, note: string): Promise<Result> {
 export async function replyEnquiry(id: string, text: string): Promise<Result> {
   await requireRole('admin')
   if (!isId(id) || typeof text !== 'string') return bad
-  return run(['/admin/enquiries', '/buyer'], (db) => replyEnquiryCore(db, id, text))
+  const r = await run(['/admin/enquiries', '/buyer'], (db) => replyEnquiryCore(db, id, text))
+  if ('ok' in r) later(() => notifyReply(id))
+  return r
 }
 
 export async function createOrder(enquiryId: string, amountInr: number): Promise<Result> {
@@ -62,7 +65,9 @@ export async function createOrder(enquiryId: string, amountInr: number): Promise
 export async function releaseReservation(stoneId: string): Promise<Result> {
   await requireRole('admin')
   if (!isId(stoneId)) return bad
-  return run(['/admin/enquiries', '/catalogue', '/buyer'], (db) => releaseReservationCore(db, stoneId))
+  const r = await run(['/admin/enquiries', '/catalogue', '/buyer'], (db) => releaseReservationCore(db, stoneId))
+  if ('ok' in r) later(() => notifyReleased(stoneId))
+  return r
 }
 
 export async function markPayout(orderId: string): Promise<Result> {

@@ -13,6 +13,8 @@ export const MESSAGES = {
   setup_incomplete: 'Account setup incomplete. Please sign up again.',
   check_email: 'Check your email to confirm your account, then log in.',
   confirm_first: 'Confirm your email first: open the link we sent you, then log in.',
+  code_sent: 'If that email has an account, a login code is on its way. It works once, for one hour.',
+  bad_code: 'That code is wrong or has expired. Check the latest email, or ask for a new code.',
 } as const
 
 export type MessageKey = keyof typeof MESSAGES

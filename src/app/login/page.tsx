@@ -20,6 +20,9 @@ export default async function LoginPage({ searchParams }: PageProps<'/login'>) {
         <Button type="submit" className="mt-2">Log in</Button>
       </form>
       <p className="mt-5 text-sm text-stone">
+        <Link href="/login/code" className="text-gold hover:text-gold-bright">Log in with a code from your email</Link>
+      </p>
+      <p className="mt-2 text-sm text-stone">
         New here? <Link href="/signup" className="text-gold hover:text-gold-bright">Create an account</Link>
       </p>
       {demoEnabled() && (
