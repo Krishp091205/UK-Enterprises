@@ -25,10 +25,30 @@ async function underLimits(what: string, limits: [string, number][]): Promise<bo
   }
 }
 
+const signInKeys = (ip: string, email: string) => ({ account: `${ip}|${email.toLowerCase()}`, connection: ip })
+
 /** False once this address has made too many sign-in tries in 15 minutes: 10 for one email, 30 in all. */
 export async function loginAllowed(email: string): Promise<boolean> {
-  const ip = await visitorIp()
-  return underLimits('sign-in', [[`${ip}|${email.toLowerCase()}`, 10], [ip, 30]])
+  const k = signInKeys(await visitorIp(), email)
+  return underLimits('sign-in', [[k.account, 10], [k.connection, 30]])
+}
+
+/** After a sign-in worked: clear this account's tries from this address and take this try off the address's count,
+ *  so signing in and out of several accounts doesn't lock a device or a shared network out. Never throws. */
+export async function loginSucceeded(email: string): Promise<void> {
+  try {
+    const k = signInKeys(await visitorIp(), email)
+    const db = createAdminClient()
+    const rs = await Promise.all([
+      db.rpc('login_succeeded', { p_key: hash(k.account), p_clear: true }),
+      db.rpc('login_succeeded', { p_key: hash(k.connection), p_clear: false }),
+    ])
+    const err = rs.find((r) => r.error)?.error
+    if (err) throw err
+  } catch (e) {
+    // Only means the try stays counted for 15 minutes (as before migration 0019).
+    console.error('sign-in count update failed', e)
+  }
 }
 
 /** False once this address has tried 10 sign-ups in 15 minutes (room for a shared college or office network). */

@@ -5,7 +5,7 @@ const hdrs = new Map<string, string>()
 vi.mock('next/headers', () => ({ headers: async () => ({ get: (k: string) => hdrs.get(k) ?? null }) }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ rpc }) }))
 
-const { loginAllowed, signupAllowed, applyAllowed } = await import('@/lib/loginLimit')
+const { loginAllowed, loginSucceeded, signupAllowed, applyAllowed } = await import('@/lib/loginLimit')
 
 beforeEach(() => { rpc.mockReset(); hdrs.clear(); vi.spyOn(console, 'error').mockImplementation(() => {}) })
 
@@ -47,5 +47,27 @@ describe('signupAllowed and applyAllowed', () => {
   it('let the try through when the count cannot be checked', async () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'down' } })
     expect(await signupAllowed()).toBe(true)
+  })
+})
+
+describe('loginSucceeded', () => {
+  it('clears the account key and takes one try off the connection key, the same keys loginAllowed counts', async () => {
+    hdrs.set('x-forwarded-for', '203.0.113.9')
+    rpc.mockResolvedValue({ data: true, error: null })
+    await loginAllowed('Buyer@Demo.uke')
+    const [account, connection] = rpc.mock.calls.map((c) => c[1].p_key as string)
+    rpc.mockReset()
+    rpc.mockResolvedValue({ data: null, error: null })
+    await loginSucceeded('buyer@demo.uke')
+    expect(rpc.mock.calls.map((c) => [c[0], c[1]])).toEqual([
+      ['login_succeeded', { p_key: account, p_clear: true }],
+      ['login_succeeded', { p_key: connection, p_clear: false }],
+    ])
+  })
+  it('never throws, so a counting fault cannot break a sign-in that worked', async () => {
+    rpc.mockRejectedValue(new Error('down'))
+    await expect(loginSucceeded('a@b.co')).resolves.toBeUndefined()
+    rpc.mockResolvedValue({ data: null, error: { message: 'no such function' } })
+    await expect(loginSucceeded('a@b.co')).resolves.toBeUndefined()
   })
 })

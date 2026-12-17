@@ -6,13 +6,14 @@ let profile: { role: string; status: string } | null = null
 vi.mock('next/navigation', () => ({ redirect: (to: string) => { throw new Error(`redirect ${to}`) } }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ auth }) }))
 vi.mock('@/lib/auth', async (orig) => ({ ...(await orig<typeof import('@/lib/auth')>()), getProfile: async () => profile }))
-vi.mock('@/lib/loginLimit', () => ({ loginAllowed: async () => true, signupAllowed: async () => true }))
+const loginSucceeded = vi.fn()
+vi.mock('@/lib/loginLimit', () => ({ loginAllowed: async () => true, loginSucceeded, signupAllowed: async () => true }))
 const { signUp, signIn, signOut } = await import('@/app/auth/actions')
 
 const form = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f }
 const newUser = { email: 'b@x.co', password: 'longenough', full_name: 'B' }
 
-beforeEach(() => { Object.values(auth).forEach((f) => f.mockReset()); profile = null })
+beforeEach(() => { Object.values(auth).forEach((f) => f.mockReset()); loginSucceeded.mockReset(); profile = null })
 
 describe('auth actions with more than one account', () => {
   it('signing up while another account is signed in, with email to confirm, signs that account out on this device only', async () => {
@@ -34,6 +35,17 @@ describe('auth actions with more than one account', () => {
     auth.signInWithPassword.mockResolvedValue({ error: { code: 'invalid_credentials' } })
     await expect(signIn(form({ email: 'b@x.co', password: 'nope' }))).rejects.toThrow('redirect /login?error=bad_login')
     expect(auth.signOut).not.toHaveBeenCalled()
+  })
+  it('a wrong password stays counted toward the sign-in limit', async () => {
+    auth.signInWithPassword.mockResolvedValue({ error: { code: 'invalid_credentials' } })
+    await expect(signIn(form({ email: 'b@x.co', password: 'nope' }))).rejects.toThrow('redirect /login?error=bad_login')
+    expect(loginSucceeded).not.toHaveBeenCalled()
+  })
+  it('a sign-in that works is taken off the sign-in limit, so switching accounts does not lock anyone out', async () => {
+    auth.signInWithPassword.mockResolvedValue({ error: null })
+    profile = { role: 'buyer', status: 'approved' }
+    await expect(signIn(form({ email: 'b@x.co', password: 'longenough' }))).rejects.toThrow('redirect /catalogue')
+    expect(loginSucceeded).toHaveBeenCalledWith('b@x.co')
   })
   it('switching to a seller account lands on the seller page', async () => {
     auth.signInWithPassword.mockResolvedValue({ error: null })

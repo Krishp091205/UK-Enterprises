@@ -3,7 +3,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { getProfile, homeFor } from '@/lib/auth'
-import { loginAllowed, signupAllowed } from '@/lib/loginLimit'
+import { loginAllowed, loginSucceeded, signupAllowed } from '@/lib/loginLimit'
 import { DEMO_ACCOUNTS, demoEnabled, type DemoKey } from '@/lib/demo'
 import { loginErrorKey, signupErrorKey, type MessageKey } from '@/lib/messages'
 
@@ -15,6 +15,7 @@ async function signInAndGo(email: string, password: string) {
   const supabase = await createClient()
   const { error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) back('/login', loginErrorKey(error.code))
+  await loginSucceeded(email)
   const profile = await getProfile()
   redirect(profile ? homeFor(profile) : '/')
 }

@@ -48,6 +48,35 @@ describe('sign-in limit', () => {
   })
 })
 
+describe('sign-in limit fixes (migration 0019)', () => {
+  it('a refused try is not recorded, so retrying while locked out does not push the lockout back', async () => {
+    const key = `test-${crypto.randomUUID()}`
+    for (let i = 0; i < 5; i++) await service().rpc('login_allowed', { p_key: key, p_max: 3 })
+    const { count } = await service().from('login_attempts').select('key', { count: 'exact', head: true }).eq('key', key)
+    expect(count).toBe(3)
+  })
+
+  it('a successful sign-in clears the account count and takes one try off the connection count', async () => {
+    const acct = `test-${crypto.randomUUID()}`
+    const conn = `test-${crypto.randomUUID()}`
+    for (let i = 0; i < 3; i++) {
+      await service().rpc('login_allowed', { p_key: acct, p_max: 3 })
+      await service().rpc('login_allowed', { p_key: conn, p_max: 3 })
+    }
+    expect((await service().rpc('login_allowed', { p_key: conn, p_max: 3 })).data).toBe(false)
+    expect((await service().rpc('login_succeeded', { p_key: acct, p_clear: true })).error).toBeNull()
+    expect((await service().rpc('login_succeeded', { p_key: conn, p_clear: false })).error).toBeNull()
+    expect((await service().rpc('login_allowed', { p_key: acct, p_max: 3 })).data).toBe(true)
+    expect((await service().rpc('login_allowed', { p_key: conn, p_max: 3 })).data).toBe(true)
+    expect((await service().rpc('login_allowed', { p_key: conn, p_max: 3 })).data).toBe(false)
+  })
+
+  it('only the server can take a try off', async () => {
+    const { error } = await buyer.rpc('login_succeeded', { p_key: 'x', p_clear: true })
+    expect(error).not.toBeNull()
+  })
+})
+
 describe('listing and application limits', () => {
   it('a seller can add 40 listings in an hour, then is refused', async () => {
     const seller = await asUser('seller')
