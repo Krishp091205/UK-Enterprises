@@ -17,11 +17,11 @@ export default async function PayPage({ params }: PageProps<'/pay/[orderId]'>) {
   if (!isUuid(orderId)) notFound()
   const supabase = await createClient()
   const { data: order, error } = await supabase
-    .from('orders').select('id,stone_id,amount_inr,status,payment_ref').eq('id', orderId).maybeSingle()
+    .from('buyer_orders').select('id,stone_id,amount_inr,status,payment_ref').eq('id', orderId).maybeSingle()
   if (error && error.code !== '22P02') throw new Error('Could not load order')
   if (!order) notFound()
   const [{ data: stone }, { data: settings }] = await Promise.all([
-    supabase.from('stones').select('title,carat').eq('id', order.stone_id).maybeSingle(),
+    supabase.from('listed_stones').select('title,carat').eq('id', order.stone_id).maybeSingle(),
     supabase.from('payment_settings').select('demo_checkout').maybeSingle(),
   ])
   const demoCheckout = settings?.demo_checkout === true // off unless switched on; a failed read keeps it off

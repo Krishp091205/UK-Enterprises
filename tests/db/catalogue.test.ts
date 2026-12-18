@@ -19,13 +19,13 @@ describe('catalogue visibility and seller label', () => {
 
     for (const role of ['anon', 'open_buyer'] as const) {
       const c = await asUser(role)
-      const { data } = await c.from('stones').select(COLS).eq('id', coll).maybeSingle()
+      const { data } = await c.from('listed_stones').select(COLS).eq('id', coll).maybeSingle()
       expect(data).toBeNull()
     }
     const collector = await asUser('collector')
-    const { data: seen } = await collector.from('stones').select(COLS).eq('id', coll).maybeSingle()
+    const { data: seen } = await collector.from('listed_stones').select(COLS).eq('id', coll).maybeSingle()
     expect(seen?.seller_label).toBe('UK Enterprises Collection')
-    const { data: o } = await (await asUser('anon')).from('stones').select(COLS).eq('id', open).maybeSingle()
+    const { data: o } = await (await asUser('anon')).from('listed_stones').select(COLS).eq('id', open).maybeSingle()
     expect(o?.price_inr).toBeNull()
   })
 })

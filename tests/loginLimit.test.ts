@@ -5,7 +5,7 @@ const hdrs = new Map<string, string>()
 vi.mock('next/headers', () => ({ headers: async () => ({ get: (k: string) => hdrs.get(k) ?? null }) }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ rpc }) }))
 
-const { loginAllowed, signupAllowed, applyAllowed } = await import('@/lib/loginLimit')
+const { loginAllowed, signupAllowed, applyAllowed, codeAllowed } = await import('@/lib/loginLimit')
 
 beforeEach(() => { rpc.mockReset(); hdrs.clear(); vi.spyOn(console, 'error').mockImplementation(() => {}) })
 
@@ -47,5 +47,31 @@ describe('signupAllowed and applyAllowed', () => {
   it('let the try through when the count cannot be checked', async () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'down' } })
     expect(await signupAllowed()).toBe(true)
+  })
+})
+
+describe('codeAllowed', () => {
+  it('adds one count for the email across every address, max 20, same key from any address', async () => {
+    rpc.mockResolvedValue({ data: true, error: null })
+    hdrs.set('x-forwarded-for', '203.0.113.9')
+    expect(await codeAllowed('Buyer@Demo.uke')).toBe(true)
+    hdrs.set('x-forwarded-for', '198.51.100.7')
+    expect(await codeAllowed('buyer@demo.uke')).toBe(true)
+    const calls = rpc.mock.calls.map((c) => c[1] as { p_key: string; p_max: number })
+    expect(calls.map((c) => c.p_max)).toEqual([10, 30, 20, 10, 30, 20])
+    expect(calls[2].p_key).toBe(calls[5].p_key) // the email's own count ignores the address
+    expect(calls[0].p_key).not.toBe(calls[3].p_key)
+    expect(calls.every((c) => /^[0-9a-f]{64}$/.test(c.p_key))).toBe(true)
+  })
+  it('refuses once the email is over 20 from all addresses, even if this address is new', async () => {
+    rpc.mockResolvedValueOnce({ data: true, error: null }).mockResolvedValueOnce({ data: true, error: null }).mockResolvedValueOnce({ data: false, error: null })
+    expect(await codeAllowed('a@b.co')).toBe(false)
+  })
+  it('does not share the email count with password sign-in', async () => {
+    rpc.mockResolvedValue({ data: true, error: null })
+    await loginAllowed('a@b.co')
+    await codeAllowed('a@b.co')
+    const keys = rpc.mock.calls.map((c) => c[1].p_key as string)
+    expect(new Set(keys).size).toBe(3)
   })
 })

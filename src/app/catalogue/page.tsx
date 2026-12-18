@@ -6,7 +6,7 @@ import { buttonClass } from '@/components/ui/Button'
 import { createClient } from '@/lib/supabase/server'
 import { parseFilters } from '@/lib/stones'
 import { releaseExpiredReservations } from '@/lib/reservations'
-import { CARD_COLUMNS, ownPaths, signPhotos, type StoneCard as Stone } from '@/lib/stoneData'
+import { CARD_COLUMNS, signPhotos, type StoneCard as Stone } from '@/lib/stoneData'
 
 export const metadata = { title: 'Catalogue' }
 
@@ -22,8 +22,8 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
   const page = pageNumber(params.get('page'))
 
   await releaseExpiredReservations()
-  const supabase = await createClient() // RLS decides which tiers are visible
-  let q = supabase.from('stones').select(`${CARD_COLUMNS},seller_id`, { count: 'exact' }).in('status', ['verified', 'reserved'])
+  const supabase = await createClient() // listed_stones decides which tiers are visible (migration 0020)
+  let q = supabase.from('listed_stones').select(CARD_COLUMNS, { count: 'exact' }).in('status', ['verified', 'reserved'])
   if (f.category) q = q.eq('category', f.category)
   if (f.nature) q = q.eq('nature', f.nature)
   if (f.clarity) q = q.eq('clarity', f.clarity)
@@ -49,9 +49,8 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
     const qs = next.toString()
     return qs ? `/catalogue?${qs}` : '/catalogue'
   }
-  // seller_id is used here only to vet storage paths; it is stripped before rendering.
-  const rows = (data ?? []) as unknown as (Stone & { seller_id: string })[]
-  const stones: Stone[] = rows.map(({ seller_id, photos, ...rest }) => ({ ...rest, photos: ownPaths(photos, seller_id) }))
+  // listed_stones keeps only photo paths inside the seller's own folder, so they are safe to sign.
+  const stones = (data ?? []) as unknown as Stone[]
 
   const firstPhotos = stones.map((s) => s.photos?.[0]).filter((p): p is string => !!p)
   const urls = await signPhotos(firstPhotos)

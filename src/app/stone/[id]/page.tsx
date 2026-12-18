@@ -8,20 +8,21 @@ import { createClient } from '@/lib/supabase/server'
 import { getProfile } from '@/lib/auth'
 import { RESERVATION_HOURS, releaseExpiredReservations } from '@/lib/reservations'
 import { BuyerActions } from './BuyerActions'
-import { ownPaths, signCertificate, signPhotos } from '@/lib/stoneData'
+import { certificatePathOf, signCertificate, signPhotos } from '@/lib/stoneData'
 
 export const instant = false
 
+// listed_stones (migration 0020) has no seller_id, check_note or certificate_path, and keeps only own-folder photo paths.
 const COLUMNS =
-  'seller_id,id,title,tier,category,nature,carat,clarity,colour,cut,price_inr,photos,certificate_path,status,seller_label'
+  'id,title,tier,category,nature,carat,clarity,colour,cut,price_inr,photos,has_certificate,status,seller_label'
 
 // One query per visit, shared by the tab title and the page.
 const loadStone = cache(async (id: string) => {
-  const supabase = await createClient() // RLS: collector-tier rows are invisible to non-collectors
+  const supabase = await createClient() // listed_stones: collector-tier rows are invisible to non-collectors
   if (!isUuid(id)) return { supabase, stone: null }
   await releaseExpiredReservations()
   const { data: stone, error } = await supabase
-    .from('stones').select(COLUMNS).eq('id', id).in('status', ['verified', 'reserved']).maybeSingle()
+    .from('listed_stones').select(COLUMNS).eq('id', id).in('status', ['verified', 'reserved']).maybeSingle()
   // An invalid uuid is a "not found"; any other error is a real failure.
   if (error && error.code !== '22P02') throw new Error('Could not load stone')
   return { supabase, stone }
@@ -39,13 +40,14 @@ export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
 
   const { data: { user } } = await supabase.auth.getUser()
   const profile = user ? await getProfile() : null
-  const photos = ownPaths(stone.photos as string[] | null, stone.seller_id)
+  const photos = (stone.photos as string[] | null) ?? []
   const urls = await signPhotos(photos)
   let certUrl: string | null = null
-  const certPath = ownPaths(stone.certificate_path ? [stone.certificate_path] : [], stone.seller_id)[0]
-  // Certificates are for approved accounts only (spec: signed URLs, never public).
-  if (profile?.status === 'approved' && certPath) {
-    certUrl = await signCertificate(certPath, 60)
+  const hasCert = stone.has_certificate === true
+  // Certificates are for approved accounts only (spec: signed URLs, never public). The path itself never leaves the server.
+  if (profile?.status === 'approved' && hasCert) {
+    const certPath = await certificatePathOf(stone.id)
+    if (certPath) certUrl = await signCertificate(certPath, 60)
   }
 
   const reserved = stone.status === 'reserved'
@@ -98,7 +100,7 @@ export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
               <a href={certUrl} target="_blank" rel="noreferrer" className="text-gold hover:text-gold-bright">View certificate (link expires in 1 minute)</a>
             ) : !user ? (
               <Link href="/login" className="text-gold hover:text-gold-bright">Log in to view certificate</Link>
-            ) : certPath && profile?.status !== 'approved' ? (
+            ) : hasCert && profile?.status !== 'approved' ? (
               <span className="text-stone">Certificates are shown once your account is approved</span>
             ) : (
               <span className="text-stone">No certificate on file</span>

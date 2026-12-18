@@ -28,7 +28,7 @@ beforeAll(async () => {
 })
 
 const visible = async (c: SupabaseClient) =>
-  ((await c.from('stones').select('id')).data ?? []).map((r) => r.id)
+  ((await c.from('listed_stones').select('id')).data ?? []).map((r) => r.id)
 
 describe('stone visibility', () => {
   it('anon and open buyer see only the verified open stone', async () => {
@@ -46,7 +46,7 @@ describe('stone visibility', () => {
     expect(v).not.toContain(ids.pending)
   })
   it('open buyer cannot fetch a collector stone by id', async () => {
-    const { data } = await buyer.from('stones').select('id').eq('id', ids.collector)
+    const { data } = await buyer.from('listed_stones').select('id').eq('id', ids.collector)
     expect(data).toEqual([])
   })
 })

@@ -40,3 +40,12 @@ export async function signupAllowed(): Promise<boolean> {
 export async function applyAllowed(): Promise<boolean> {
   return underLimits('application', [[`apply|${await visitorIp()}`, 5]])
 }
+
+/** For the 6-digit login codes: the sign-in limits above, plus 20 tries in 15 minutes for one email from every
+ *  address together, so guesses spread over many connections are capped too (security review 18 Dec, item 3).
+ *  Asking for a code and entering one share the count. */
+export async function codeAllowed(email: string): Promise<boolean> {
+  const ip = await visitorIp()
+  const e = email.toLowerCase()
+  return underLimits('login code', [[`${ip}|${e}`, 10], [ip, 30], [`code|${e}`, 20]])
+}
