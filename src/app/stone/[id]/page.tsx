@@ -8,13 +8,15 @@ import { createClient } from '@/lib/supabase/server'
 import { getProfile } from '@/lib/auth'
 import { RESERVATION_HOURS, releaseExpiredReservations } from '@/lib/reservations'
 import { BuyerActions } from './BuyerActions'
-import { certificatePathOf, signCertificate, signPhotos } from '@/lib/stoneData'
+import { certificateOf, signCertificate, signPhotos } from '@/lib/stoneData'
+import { certBadge, certLabName } from '@/lib/certificates'
 
 export const instant = false
 
-// listed_stones (migration 0020) has no seller_id, check_note or certificate_path, and keeps only own-folder photo paths.
+// listed_stones (migrations 0020, 0021) has no seller_id, check_note, certificate_path or report number, and keeps
+// only own-folder photo paths.
 const COLUMNS =
-  'id,title,tier,category,nature,carat,clarity,colour,cut,price_inr,photos,has_certificate,status,seller_label'
+  'id,title,tier,category,nature,carat,clarity,colour,cut,price_inr,photos,has_certificate,cert_lab,status,seller_label'
 
 // One query per visit, shared by the tab title and the page.
 const loadStone = cache(async (id: string) => {
@@ -43,11 +45,17 @@ export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
   const photos = (stone.photos as string[] | null) ?? []
   const urls = await signPhotos(photos)
   let certUrl: string | null = null
+  let certNumber: string | null = null
   const hasCert = stone.has_certificate === true
+  const certified = certBadge(stone)
+  const labName = hasCert ? certLabName(stone.cert_lab) : null
   // Certificates are for approved accounts only (spec: signed URLs, never public). The path itself never leaves the server.
   if (profile?.status === 'approved' && hasCert) {
-    const certPath = await certificatePathOf(stone.id)
-    if (certPath) certUrl = await signCertificate(certPath, 60)
+    const cert = await certificateOf(stone.id)
+    if (cert) {
+      certUrl = await signCertificate(cert.path, 60)
+      certNumber = cert.number
+    }
   }
 
   const reserved = stone.status === 'reserved'
@@ -58,6 +66,8 @@ export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
     ...(stone.clarity ? [['Clarity', stone.clarity] as [string, string]] : []),
     ...(stone.colour ? [['Colour', stone.colour] as [string, string]] : []),
     ...(stone.cut ? [['Cut', stone.cut] as [string, string]] : []),
+    ...(labName ? [['Certificate', labName] as [string, string]] : []),
+    ...(certNumber ? [['Report number', certNumber] as [string, string]] : []),
   ]
 
   return (
@@ -81,6 +91,7 @@ export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
             <span className="border border-emerald px-2 py-1 text-xs font-semibold text-emerald">Factory verified</span>
             {stone.tier === 'collector' && <span className="bg-gold px-2 py-1 text-xs font-semibold text-ink">Collector Reserve</span>}
             {reserved && <span className="border border-ruby px-2 py-1 text-xs font-semibold text-ruby">Reserved</span>}
+            {certified && <span className="border border-emerald px-2 py-1 text-xs font-semibold text-emerald">{certified}</span>}
           </div>
           <h1 className="mt-4 font-display text-5xl font-semibold leading-tight">{stone.title}</h1>
           <p className="mt-4 font-display text-4xl text-gold-bright">{formatINR(stone.price_inr)}</p>
@@ -98,7 +109,7 @@ export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
           <div className="mt-6 text-sm">
             {certUrl ? (
               <a href={certUrl} target="_blank" rel="noreferrer" className="text-gold hover:text-gold-bright">View certificate (link expires in 1 minute)</a>
-            ) : !user ? (
+            ) : hasCert && !user ? (
               <Link href="/login" className="text-gold hover:text-gold-bright">Log in to view certificate</Link>
             ) : hasCert && profile?.status !== 'approved' ? (
               <span className="text-stone">Certificates are shown once your account is approved</span>

@@ -16,7 +16,7 @@ export default async function EditStonePage({ params }: PageProps<'/seller/[id]/
   if (!isUuid(id)) notFound()
   const supabase = await createClient()
   const { data: stone, error } = await supabase.from('stones')
-    .select('id,title,category,nature,carat,clarity,colour,cut,price_inr,photos,certificate_path,status')
+    .select('id,title,category,nature,carat,clarity,colour,cut,price_inr,photos,certificate_path,cert_lab,cert_number,status')
     .eq('id', id).eq('seller_id', profile.id).in('status', ['pending_check', 'rejected']).maybeSingle()
   // An invalid uuid is a "not found"; any other error is a real failure.
   if (error && error.code !== '22P02') throw new Error('Could not load stone')

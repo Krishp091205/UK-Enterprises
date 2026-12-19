@@ -1,4 +1,5 @@
 import { CATEGORIES, CLARITY_GRADES, NATURES } from '@/lib/stones'
+import { parseCertDetails, type CertLab } from '@/lib/certificates'
 
 export const MAX_PHOTOS = 6
 export const MAX_PHOTO_BYTES = 5 * 1024 * 1024
@@ -16,6 +17,8 @@ export type NewStone = {
   price_inr: number | null
   photos: string[]
   certificate_path: string | null
+  cert_lab: CertLab | null
+  cert_number: string | null
 }
 
 // The number forms a browser's number field sends; Number() alone also takes hex, binary and "Infinity".
@@ -53,5 +56,7 @@ export function parseNewStone(get: (k: string) => FormDataEntryValue | null, get
   if (!photos.every((p) => safePath(p, uid))) return { error: 'A photo path is not valid. Upload the photos again.' }
   const cert = str('certificate_path') || null
   if (cert && !(safePath(cert, uid) && cert.toLowerCase().endsWith('.pdf'))) return { error: 'The certificate must be an uploaded PDF.' }
-  return { value: { title, category, nature, carat, clarity, colour, cut, price_inr: price, photos, certificate_path: cert } }
+  const details = parseCertDetails(str('cert_lab'), str('cert_number'), cert !== null)
+  if ('error' in details) return details
+  return { value: { title, category, nature, carat, clarity, colour, cut, price_inr: price, photos, certificate_path: cert, ...details.value } }
 }

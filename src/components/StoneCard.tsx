@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { certBadge } from '@/lib/certificates'
 import { formatINR } from '@/lib/format'
 import type { StoneCard as Stone } from '@/lib/stoneData'
 
@@ -24,6 +25,7 @@ export function Placeholder({ className = '' }: { className?: string }) {
 
 export function StoneCard({ stone, photoUrl }: { stone: Stone; photoUrl?: string }) {
   const reserved = stone.status === 'reserved'
+  const certified = certBadge(stone)
   return (
     <li>
       <Link
@@ -43,6 +45,9 @@ export function StoneCard({ stone, photoUrl }: { stone: Stone; photoUrl?: string
             )}
             {reserved && (
               <span className="border border-ruby bg-ink/80 px-2 py-1 text-xs font-semibold text-ruby">Reserved</span>
+            )}
+            {certified && (
+              <span className="border border-emerald bg-ink/80 px-2 py-1 text-xs font-semibold text-emerald">{certified}</span>
             )}
           </div>
         </div>

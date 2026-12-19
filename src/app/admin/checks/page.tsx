@@ -1,5 +1,6 @@
 import { requireRole } from '@/lib/auth'
 import { Placeholder } from '@/components/StoneCard'
+import { certLabName } from '@/lib/certificates'
 import { formatINR } from '@/lib/format'
 import { ownPaths, signCertificate, signPhotos } from '@/lib/stoneData'
 import { createClient } from '@/lib/supabase/server'
@@ -12,7 +13,7 @@ export const instant = false
 type S = {
   id: string; seller_id: string; title: string; category: string; nature: string; carat: number
   clarity: string | null; colour: string | null; cut: string | null; price_inr: number | null
-  photos: string[] | null; certificate_path: string | null
+  photos: string[] | null; certificate_path: string | null; cert_lab: string | null; cert_number: string | null
 }
 
 // Each stone signs several file links, so the queue is shown oldest first in batches.
@@ -22,7 +23,7 @@ export default async function ChecksPage() {
   await requireRole('admin')
   const supabase = await createClient()
   const { data, error, count } = await supabase.from('stones')
-    .select('id,seller_id,title,category,nature,carat,clarity,colour,cut,price_inr,photos,certificate_path', { count: 'exact' })
+    .select('id,seller_id,title,category,nature,carat,clarity,colour,cut,price_inr,photos,certificate_path,cert_lab,cert_number', { count: 'exact' })
     .eq('status', 'pending_check').order('created_at').limit(CHECKS_SHOWN)
   if (error) throw error
   const stones = ((data ?? []) as S[]).map((s) => ({ ...s, photos: ownPaths(s.photos, s.seller_id) }))
@@ -36,11 +37,12 @@ export default async function ChecksPage() {
   const spec = (s: S) => [
     ['Category', s.category], ['Nature', s.nature.replace('_', ' ')], ['Weight', `${s.carat} ct`],
     ['Clarity', s.clarity ?? '-'], ['Colour', s.colour ?? '-'], ['Cut', s.cut ?? '-'], ['Asking price', formatINR(s.price_inr)],
+    ['Certificate lab', certLabName(s.cert_lab) ?? '-'], ['Report number', s.cert_number ?? '-'],
   ]
   return (
     <section className="mx-auto w-full max-w-6xl px-6 py-12">
       <h1 className="font-display text-4xl font-semibold">Stone checks ({count ?? stones.length})</h1>
-      <p className="mt-2 text-stone">Compare the photos and certificate with the grading, then verify or reject.</p>
+      <p className="mt-2 text-stone">Compare the photos and certificate with the grading, and the lab and report number with the certificate, then verify or reject. Verified stones with a certificate show a Certified badge.</p>
       {(count ?? 0) > stones.length && <p className="mt-1 text-sm text-stone">Showing the oldest {stones.length}. The rest appear as these are done.</p>}
       {stones.length === 0 ? (
         <p className="mt-8 border border-line px-6 py-10 text-stone">No stones are waiting for a check.</p>
@@ -64,7 +66,7 @@ export default async function ChecksPage() {
                   : <p className="mt-4 text-sm text-ruby">No certificate on file.</p>}
               </div>
               <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5 text-sm self-start">
-                {spec(s).map(([k, v]) => (<div key={k} className="contents"><dt className="text-stone">{k}</dt><dd className="capitalize">{v}</dd></div>))}
+                {spec(s).map(([k, v]) => (<div key={k} className="contents"><dt className="text-stone">{k}</dt><dd className={k === 'Report number' ? '' : 'capitalize'}>{v}</dd></div>))}
               </dl>
               <CheckControls id={s.id} />
             </li>

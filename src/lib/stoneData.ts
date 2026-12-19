@@ -2,9 +2,10 @@ import 'server-only'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { ownPaths } from '@/lib/stones'
 
-/** Explicit buyer-safe columns of listed_stones (migration 0020), which has no seller_id, check_note or certificate_path. */
+/** Explicit buyer-safe columns of listed_stones (migrations 0020 and 0021), which has no seller_id, check_note,
+ *  certificate_path or report number. */
 export const CARD_COLUMNS =
-  'id,title,tier,category,nature,carat,clarity,price_inr,photos,status,seller_label'
+  'id,title,tier,category,nature,carat,clarity,price_inr,photos,status,seller_label,has_certificate,cert_lab'
 
 export type StoneCard = {
   id: string
@@ -18,6 +19,8 @@ export type StoneCard = {
   photos: string[] | null
   status: 'verified' | 'reserved' | string
   seller_label: string
+  has_certificate: boolean | null
+  cert_lab: string | null
 }
 
 /** Signs photo paths with the service role. Call only with paths RLS already let the user read. */
@@ -45,15 +48,17 @@ export async function signCertificate(path: string, expiresIn: number): Promise<
   }
 }
 
-/** The certificate path of a stone, read with the service role; null unless it sits in the seller's own folder.
- *  Call only for a stone listed_stones has just shown this visitor, and only to sign it for an approved account. */
-export async function certificatePathOf(stoneId: string): Promise<string | null> {
+/** A stone's certificate file and report number, read with the service role; null unless the file sits in the
+ *  seller's own folder. Call only for a stone listed_stones has just shown this visitor, and only for an approved
+ *  account: neither the path nor the number is public (migrations 0020 and 0021). */
+export async function certificateOf(stoneId: string): Promise<{ path: string; number: string | null } | null> {
   try {
-    const { data } = await createAdminClient().from('stones').select('seller_id,certificate_path').eq('id', stoneId).maybeSingle()
+    const { data } = await createAdminClient().from('stones').select('seller_id,certificate_path,cert_number').eq('id', stoneId).maybeSingle()
     if (!data?.certificate_path) return null
-    return ownPaths([data.certificate_path], data.seller_id)[0] ?? null
+    const path = ownPaths([data.certificate_path], data.seller_id)[0]
+    return path ? { path, number: data.cert_number ?? null } : null
   } catch (e) {
-    console.error('certificatePathOf failed', e)
+    console.error('certificateOf failed', e)
     return null
   }
 }

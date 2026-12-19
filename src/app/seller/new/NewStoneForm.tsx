@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { createClient } from '@/lib/supabase/client'
 import { CATEGORIES, CLARITY_GRADES, NATURES } from '@/lib/stones'
+import { CERT_LABS, CERT_LAB_NAMES } from '@/lib/certificates'
 import { MAX_CERT_BYTES, MAX_PHOTOS, MAX_PHOTO_BYTES, PHOTO_TYPES, type NewStone } from '@/lib/sellerStone'
 
 const select = 'rounded-sm border border-line bg-vault px-3 py-2.5 text-ivory focus:border-gold'
@@ -45,7 +46,7 @@ export function NewStoneForm({ stone }: { stone?: NewStone & { id: string } }) {
       }
       try {
         const out = new FormData()
-        for (const k of ['title', 'category', 'nature', 'carat', 'clarity', 'colour', 'cut', 'price']) {
+        for (const k of ['title', 'category', 'nature', 'carat', 'clarity', 'colour', 'cut', 'price', 'cert_lab', 'cert_number']) {
           const v = fd.get(k)
           if (typeof v === 'string') out.set(k, v)
         }
@@ -103,6 +104,17 @@ export function NewStoneForm({ stone }: { stone?: NewStone & { id: string } }) {
         <label htmlFor="certFile" className="text-sm text-stone">Certificate (PDF, 10 MB). Approved buyers can view it through a short-lived link; it is never public.{stone?.certificate_path && ' Leave empty to keep the current one.'}</label>
         <input id="certFile" name="certFile" type="file" accept="application/pdf" className="text-sm text-stone file:mr-4 file:rounded-sm file:border file:border-line file:bg-vault file:px-3 file:py-2 file:text-ivory" />
       </div>
+      <div className="grid gap-5 sm:grid-cols-2">
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="cert_lab" className="text-sm text-stone">Certificate lab (needed with a certificate)</label>
+          <select id="cert_lab" name="cert_lab" defaultValue={stone?.cert_lab ?? ''} className={select}>
+            <option value="">No certificate</option>
+            {CERT_LABS.map((l) => <option key={l} value={l}>{CERT_LAB_NAMES[l]}</option>)}
+          </select>
+        </div>
+        <Input id="cert_number" label="Report number on the certificate" maxLength={40} defaultValue={stone?.cert_number ?? undefined} />
+      </div>
+      <p className="-mt-2 text-xs text-stone">The factory check compares the lab and report number with the PDF. Stones that pass show a Certified badge; the PDF and the number are shown only to approved accounts.</p>
       <Button type="submit" disabled={pending} className="mt-2 self-start">{pending ? 'Uploading and saving…' : stone ? 'Save changes' : 'Submit for factory check'}</Button>
     </form>
   )

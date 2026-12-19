@@ -49,6 +49,21 @@ describe('parseNewStone', () => {
     expect(parse({ clarity: '' })).toHaveProperty('error')
     expect(parse({ category: 'pearl', clarity: '' })).toEqual({ value: expect.objectContaining({ clarity: null }) })
     expect(parse({ certificate_path: `${uid}/c.png` })).toHaveProperty('error')
-    expect(parse({ certificate_path: `${uid}/c.pdf` })).toHaveProperty('value')
+    expect(parse({ certificate_path: `${uid}/c.pdf`, cert_lab: 'GIA', cert_number: '2215437890' })).toHaveProperty('value')
+  })
+
+  it('needs the lab and report number with a certificate, and keeps them', () => {
+    const cert = { certificate_path: `${uid}/c.pdf` }
+    expect(parse(cert)).toEqual({ error: 'Choose the lab that issued the certificate.' })
+    expect(parse({ ...cert, cert_lab: 'GIA' })).toHaveProperty('error')
+    expect(parse({ ...cert, cert_lab: 'XYZ', cert_number: '1' })).toHaveProperty('error')
+    expect(parse({ ...cert, cert_lab: 'IGI', cert_number: '  LG 6123/45-A  ' }))
+      .toEqual({ value: expect.objectContaining({ cert_lab: 'IGI', cert_number: 'LG 6123/45-A' }) })
+  })
+
+  it('refuses a lab or report number without a certificate, and saves none', () => {
+    expect(parse({ cert_lab: 'GIA' })).toHaveProperty('error')
+    expect(parse({ cert_number: '123' })).toHaveProperty('error')
+    expect(parse()).toEqual({ value: expect.objectContaining({ certificate_path: null, cert_lab: null, cert_number: null }) })
   })
 })
