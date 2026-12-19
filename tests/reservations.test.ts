@@ -31,4 +31,11 @@ describe('reservation time limit', () => {
     vi.setSystemTime(22 * 60_000)
     await expect(releaseExpiredReservations()).resolves.toBeUndefined()
   })
+  it('runs straight away when forced, as reserving does', async () => {
+    rpc.mockResolvedValue({ data: 0, error: null })
+    vi.setSystemTime(30 * 60_000)
+    await releaseExpiredReservations()
+    await releaseExpiredReservations({ force: true })
+    expect(rpc).toHaveBeenCalledTimes(2)
+  })
 })

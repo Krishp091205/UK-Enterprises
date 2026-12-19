@@ -26,7 +26,8 @@ export async function sendEnquiry(stoneId: string, message: string): Promise<Res
 
 export async function reserve(stoneId: string): Promise<Result> {
   await requireRole('buyer')
-  await releaseExpiredReservations() // an expired hold must not block this buyer or count toward their 3
+  // force: a hold that ran out in the last minute must not block this buyer or count toward their 3
+  await releaseExpiredReservations({ force: true })
   const supabase = await createClient()
   const { error } = await supabase.rpc('reserve_stone', { stone: stoneId })
   if (error) {

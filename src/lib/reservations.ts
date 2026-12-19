@@ -12,9 +12,9 @@ export function heldUntil(createdAt: string): string {
 
 let lastRun = 0
 
-/** Puts stones whose reservation has run out back on sale. Runs at most once a minute per server. */
-export async function releaseExpiredReservations(): Promise<void> {
-  if (Date.now() - lastRun < 60_000) return
+/** Puts stones whose reservation has run out back on sale. Runs at most once a minute per server, unless force is set. */
+export async function releaseExpiredReservations(opts?: { force?: boolean }): Promise<void> {
+  if (!opts?.force && Date.now() - lastRun < 60_000) return
   lastRun = Date.now()
   try {
     const { error } = await createAdminClient().rpc('release_expired_reservations', { p_hours: RESERVATION_HOURS })
