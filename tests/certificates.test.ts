@@ -44,3 +44,13 @@ describe('certificate lab and report number', () => {
     expect(sql).toContain(`cert_number ~ '${CERT_NUMBER.source}'`)
   })
 })
+
+describe('seller form', () => {
+  it('checks the lab and report number before any upload', () => {
+    const src = readFileSync('src/app/seller/new/NewStoneForm.tsx', 'utf8')
+    const check = src.indexOf('parseCertDetails(')
+    expect(check).toBeGreaterThan(0)
+    expect(check).toBeLessThan(src.indexOf('.upload('))
+    expect(check).toBeLessThan(src.indexOf('auth.getUser()'))
+  })
+})

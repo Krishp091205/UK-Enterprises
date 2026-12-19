@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { createClient } from '@/lib/supabase/client'
 import { CATEGORIES, CLARITY_GRADES, NATURES } from '@/lib/stones'
-import { CERT_LABS, CERT_LAB_NAMES } from '@/lib/certificates'
+import { CERT_LABS, CERT_LAB_NAMES, parseCertDetails } from '@/lib/certificates'
 import { MAX_CERT_BYTES, MAX_PHOTOS, MAX_PHOTO_BYTES, PHOTO_TYPES, type NewStone } from '@/lib/sellerStone'
 
 const select = 'rounded-sm border border-line bg-vault px-3 py-2.5 text-ivory focus:border-gold'
@@ -32,6 +32,9 @@ export function NewStoneForm({ stone }: { stone?: NewStone & { id: string } }) {
       if (photos.some((f) => !PHOTO_TYPES.includes(f.type))) return setError('Photos must be JPEG, PNG or WebP images.')
       if (photos.some((f) => f.size > MAX_PHOTO_BYTES)) return setError('Each photo must be 5 MB or smaller.')
       if (certFile && (certFile.type !== 'application/pdf' || certFile.size > MAX_CERT_BYTES)) return setError('The certificate must be a PDF of 10 MB or smaller.')
+      // Check the lab and report number before uploading anything, so a missing lab doesn't upload (then delete) every photo.
+      const certCheck = parseCertDetails(String(fd.get('cert_lab') ?? ''), String(fd.get('cert_number') ?? ''), certFile !== null || !!stone?.certificate_path)
+      if ('error' in certCheck) return setError(certCheck.error)
 
       const sb = createClient()
       const { data: { user } } = await sb.auth.getUser()
