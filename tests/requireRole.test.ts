@@ -32,4 +32,24 @@ describe('requireRole', () => {
     row = { data: { id: 'u1', role: 'seller', status: 'approved' }, error: null }
     await expect(requireRole('seller')).resolves.toMatchObject({ role: 'seller' })
   })
+
+  // Added 19 Dec after the test-the-tests check: removing these three checks in auth.ts went unnoticed before.
+  it('sends a pending or rejected account to /pending, whatever its role', async () => {
+    for (const status of ['pending', 'rejected']) {
+      row = { data: { id: 'u1', role: 'admin', status }, error: null }
+      await expect(requireRole('admin')).rejects.toThrow('redirect /pending')
+    }
+  })
+  it('sends an approved account with another role to its own home', async () => {
+    row = { data: { id: 'u1', role: 'buyer', status: 'approved', buyer_tier: 'open' }, error: null }
+    await expect(requireRole('admin')).rejects.toThrow('redirect /catalogue')
+    row = { data: { id: 'u1', role: 'seller', status: 'approved' }, error: null }
+    await expect(requireRole(['buyer', 'admin'])).rejects.toThrow('redirect /seller')
+  })
+  it('keeps open buyers out of collector pages and lets collectors in', async () => {
+    row = { data: { id: 'u1', role: 'buyer', status: 'approved', buyer_tier: 'open' }, error: null }
+    await expect(requireRole('buyer', { tier: 'collector' })).rejects.toThrow('redirect /catalogue')
+    row = { data: { id: 'u1', role: 'buyer', status: 'approved', buyer_tier: 'collector' }, error: null }
+    await expect(requireRole('buyer', { tier: 'collector' })).resolves.toMatchObject({ buyer_tier: 'collector' })
+  })
 })

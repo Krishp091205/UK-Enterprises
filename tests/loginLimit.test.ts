@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const rpc = vi.fn()
@@ -75,3 +76,15 @@ describe('codeAllowed', () => {
     expect(new Set(keys).size).toBe(3)
   })
 })
+
+// Added 19 Dec after the test-the-tests check: counting the last x-forwarded-for entry (the proxy) went unnoticed.
+describe('visitor address', () => {
+  it('counts the first x-forwarded-for entry, which Vercel sets to the visitor', async () => {
+    hdrs.set('x-forwarded-for', '203.0.113.9, 10.0.0.1')
+    rpc.mockResolvedValue({ data: true, error: null })
+    await loginAllowed('a@b.co')
+    const sha = (s: string) => createHash('sha256').update(s).digest('hex')
+    expect(rpc.mock.calls.map((c) => c[1].p_key)).toEqual([sha('203.0.113.9|a@b.co'), sha('203.0.113.9')])
+  })
+})
+

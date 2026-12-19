@@ -32,3 +32,25 @@ describe('server actions check the role', () => {
     })
   }
 })
+
+// Added 19 Dec after the test-the-tests check: letting a second role into an admin action, or dropping the forced
+// release before reserving, went unnoticed before.
+const ROLE_FOR: [RegExp, string][] = [[/^src\/app\/admin\//, 'admin'], [/^src\/app\/seller\//, 'seller'], [/^src\/app\/(stone|pay)\//, 'buyer']]
+
+describe('server actions ask for the right role', () => {
+  for (const f of actionFiles.map((f) => f.replace(/\\/g, '/')).filter((f) => !OPEN.has(f))) {
+    it(`${f}: every requireRole call names only the role for this part of the site`, () => {
+      const role = ROLE_FOR.find(([re]) => re.test(f))?.[1]
+      expect(role, `no role listed for ${f}`).toBeDefined()
+      const calls = [...readFileSync(f, 'utf8').matchAll(/requireRole\(([^)]*)\)/g)].map((m) => m[1].split(',')[0].trim())
+      expect(calls.length).toBeGreaterThan(0)
+      for (const c of calls) expect(c).toBe(`'${role}'`)
+    })
+  }
+  it('reserving releases expired holds first, without waiting for the once-a-minute limit', () => {
+    const src = readFileSync('src/app/stone/[id]/actions.ts', 'utf8')
+    const reserve = src.slice(src.indexOf('export async function reserve('))
+    expect(reserve).toMatch(/await releaseExpiredReservations\(\{ force: true \}\)[\s\S]*reserve_stone/)
+  })
+})
+

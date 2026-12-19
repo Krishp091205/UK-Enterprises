@@ -49,6 +49,8 @@ describe('parseNewStone', () => {
     expect(parse({ clarity: '' })).toHaveProperty('error')
     expect(parse({ category: 'pearl', clarity: '' })).toEqual({ value: expect.objectContaining({ clarity: null }) })
     expect(parse({ certificate_path: `${uid}/c.png` })).toHaveProperty('error')
+    // Added 19 Dec: with the lab and number filled in, so the error is the PDF rule and not the missing lab.
+    expect(parse({ certificate_path: `${uid}/c.png`, cert_lab: 'GIA', cert_number: '2215437890' })).toEqual({ error: 'The certificate must be an uploaded PDF.' })
     expect(parse({ certificate_path: `${uid}/c.pdf`, cert_lab: 'GIA', cert_number: '2215437890' })).toHaveProperty('value')
   })
 
