@@ -5,6 +5,7 @@ import { Pager, pageNumber } from '@/components/Pager'
 import { buttonClass } from '@/components/ui/Button'
 import { createClient } from '@/lib/supabase/server'
 import { parseFilters } from '@/lib/stones'
+import { applyFilters } from '@/lib/catalogueQuery'
 import { releaseExpiredReservations } from '@/lib/reservations'
 import { CARD_COLUMNS, signPhotos, type StoneCard as Stone } from '@/lib/stoneData'
 
@@ -24,13 +25,7 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
   await releaseExpiredReservations()
   const supabase = await createClient() // listed_stones decides which tiers are visible (migration 0020)
   let q = supabase.from('listed_stones').select(CARD_COLUMNS, { count: 'exact' }).in('status', ['verified', 'reserved'])
-  if (f.category) q = q.eq('category', f.category)
-  if (f.nature) q = q.eq('nature', f.nature)
-  if (f.clarity) q = q.eq('clarity', f.clarity)
-  if (f.minCarat !== undefined) q = q.gte('carat', f.minCarat)
-  if (f.maxCarat !== undefined) q = q.lte('carat', f.maxCarat)
-  if (f.minPrice !== undefined) q = q.gte('price_inr', f.minPrice)
-  if (f.maxPrice !== undefined) q = q.lte('price_inr', f.maxPrice)
+  q = applyFilters(q, f)
   q =
     f.sort === 'price_asc' ? q.order('price_inr', { ascending: true, nullsFirst: false })
     : f.sort === 'price_desc' ? q.order('price_inr', { ascending: false, nullsFirst: false })
@@ -70,7 +65,7 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
       ) : stones.length === 0 ? (
         <div className="border border-line px-6 py-16 text-center">
           <p className="font-display text-3xl">No stones match these filters</p>
-          <p className="mt-2 text-stone">Widen the carat or price range, or clear the filters to see everything.</p>
+          <p className="mt-2 text-stone">Try fewer words, widen the carat or price range, or clear the filters to see everything.</p>
           <Link href="/catalogue" className={`${buttonClass('outline')} mt-6`}>Clear filters</Link>
         </div>
       ) : (

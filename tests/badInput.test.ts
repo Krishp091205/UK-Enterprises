@@ -10,6 +10,10 @@ describe('bad input in links', () => {
     const f = parseFilters(new URLSearchParams('category=<script>&nature=x&clarity=%00&minCarat=-1&maxCarat=1e999&minPrice=abc&maxPrice=NaN&sort=drop'))
     expect(f).toEqual({ sort: 'newest' })
   })
+  it('new catalogue filters drop junk values', () => {
+    const f = parseFilters(new URLSearchParams('q=%25%2A%28%29&lab=<script>&seller=admin&certified=yes&available=%00'))
+    expect(f).toEqual({ sort: 'newest' })
+  })
   it('catalogue filters keep good values, including 0', () => {
     const f = parseFilters(new URLSearchParams('minCarat=0&maxPrice=0'))
     expect(f.minCarat).toBe(0)
