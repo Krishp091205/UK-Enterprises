@@ -5,8 +5,9 @@ import { formatINR } from '@/lib/format'
 import { ORDER_LABEL, type OrderStatus } from '@/lib/orders'
 import { createClient } from '@/lib/supabase/server'
 import { RESERVATION_HOURS, heldUntil, releaseExpiredReservations } from '@/lib/reservations'
+import { UnsaveButton } from './UnsaveButton'
 
-export const metadata = { title: 'My enquiries and orders' }
+export const metadata = { title: 'My saved stones, enquiries and orders' }
 
 export const instant = false
 
@@ -29,16 +30,18 @@ export default async function BuyerPage() {
   const loads = await Promise.all([
     supabase.from('enquiries').select('id,stone_id,message,admin_reply,status,kind,created_at').eq('buyer_id', profile.id).order('created_at', { ascending: false }),
     supabase.from('buyer_orders').select('id,stone_id,amount_inr,status,payment_ref').order('created_at', { ascending: false }),
+    supabase.from('saved_stones').select('stone_id').eq('buyer_id', profile.id).order('created_at', { ascending: false }),
   ])
   const failed = loads.find((r) => r.error)
   if (failed) throw failed.error // show the error page, not an empty list that looks real
-  const [{ data: enqRows }, { data: orderRows }] = loads
+  const [{ data: enqRows }, { data: orderRows }, { data: savedRows }] = loads
   const enquiries = (enqRows ?? []) as Enquiry[]
   const orders = (orderRows ?? []) as Order[]
-  const ids = [...new Set([...enquiries.map((e) => e.stone_id), ...orders.map((o) => o.stone_id)])]
+  const saved = ((savedRows ?? []) as { stone_id: string }[]).map((r) => r.stone_id)
+  const ids = [...new Set([...saved, ...enquiries.map((e) => e.stone_id), ...orders.map((o) => o.stone_id)])]
   const { data: stoneRows, error: stoneError } = ids.length
-    ? await supabase.from('listed_stones').select('id,title,status').in('id', ids)
-    : { data: [] as { id: string; title: string; status: string }[], error: null }
+    ? await supabase.from('listed_stones').select('id,title,status,price_inr').in('id', ids)
+    : { data: [] as { id: string; title: string; status: string; price_inr: number | null }[], error: null }
   if (stoneError) throw stoneError
   const stones = new Map((stoneRows ?? []).map((s) => [s.id, s]))
   const titleOf = (id: string) => stones.get(id)?.title ?? 'Stone no longer listed'
@@ -50,8 +53,29 @@ export default async function BuyerPage() {
     <div className="mx-auto w-full max-w-5xl px-6 py-14">
       <header>
         <h1 className="font-display text-5xl font-semibold leading-tight">Your dashboard</h1>
-        <p className="mt-3 text-stone">Enquiries, reservations and orders in one place.</p>
+        <p className="mt-3 text-stone">Saved stones, enquiries, reservations and orders in one place.</p>
       </header>
+
+      <Section title="Saved stones" isEmpty={saved.length === 0} empty="Nothing saved yet. Open a stone in the catalogue and choose Save to keep it here.">
+        <ul className="divide-y divide-line border border-line">
+          {saved.map((id) => {
+            const s = stones.get(id)
+            return (
+              <li key={id} className="flex flex-wrap items-baseline justify-between gap-4 bg-vault p-5">
+                <div>
+                  {s ? (
+                    <Link href={`/stone/${id}`} className="font-display text-2xl font-semibold hover:text-gold-bright">{s.title}</Link>
+                  ) : (
+                    <p className="font-display text-2xl font-semibold text-stone">Stone no longer listed</p>
+                  )}
+                  {s && <p className="mt-1 text-sm text-stone">{formatINR(s.price_inr)}{s.status === 'reserved' ? ' · Reserved' : ''}</p>}
+                </div>
+                <UnsaveButton stoneId={id} />
+              </li>
+            )
+          })}
+        </ul>
+      </Section>
 
       <Section title="My enquiries" isEmpty={asked.length === 0} empty="You have not sent an enquiry yet. Open a stone in the catalogue and choose Enquire.">
         <ul className="divide-y divide-line border border-line">

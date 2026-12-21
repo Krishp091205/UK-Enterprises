@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { releaseExpiredReservations } from '@/lib/reservations'
+import { isUuid } from '@/lib/format'
+import { saveStoneCore } from '@/lib/savedStones'
 
 type Result = { ok: true } | { error: string }
 
@@ -40,4 +42,16 @@ export async function reserve(stoneId: string): Promise<Result> {
   revalidatePath('/buyer')
   revalidatePath(`/stone/${stoneId}`)
   return { ok: true }
+}
+
+/** Saves (save = true) or unsaves a stone in the buyer's own saved list. */
+export async function saveStone(stoneId: string, save: boolean): Promise<Result> {
+  const profile = await requireRole('buyer')
+  if (typeof stoneId !== 'string' || !isUuid(stoneId) || typeof save !== 'boolean') return { error: 'Invalid request.' }
+  const r = await saveStoneCore(await createClient(), profile.id, stoneId, save)
+  if ('ok' in r) {
+    revalidatePath('/buyer')
+    revalidatePath(`/stone/${stoneId}`)
+  }
+  return r
 }

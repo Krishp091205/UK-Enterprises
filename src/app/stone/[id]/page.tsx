@@ -59,6 +59,11 @@ export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
   }
 
   const reserved = stone.status === 'reserved'
+  const isBuyer = profile?.role === 'buyer' && profile.status === 'approved'
+  // RLS shows a buyer only their own saves; a failed read shows the button as not saved.
+  const { data: savedRow } = isBuyer
+    ? await supabase.from('saved_stones').select('stone_id').eq('buyer_id', profile.id).eq('stone_id', stone.id).maybeSingle()
+    : { data: null }
   const specs: [string, string | number][] = [
     ['Category', stone.category.charAt(0).toUpperCase() + stone.category.slice(1)],
     ['Nature', natureLabel[stone.nature] ?? stone.nature],
@@ -124,8 +129,8 @@ export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
                 <Link href="/login" className={buttonClass('outline')}>Enquire</Link>
                 {!reserved && <Link href="/login" className={buttonClass()}>Reserve</Link>}
               </div>
-            ) : profile?.role === 'buyer' && profile.status === 'approved' ? (
-              <BuyerActions stoneId={stone.id} canReserve={!reserved} holdHours={RESERVATION_HOURS} />
+            ) : isBuyer ? (
+              <BuyerActions stoneId={stone.id} canReserve={!reserved} holdHours={RESERVATION_HOURS} saved={savedRow !== null} />
             ) : null}
           </div>
         </div>

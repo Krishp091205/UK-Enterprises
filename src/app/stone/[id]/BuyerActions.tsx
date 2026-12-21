@@ -3,14 +3,24 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/Button'
-import { reserve, sendEnquiry } from './actions'
+import { reserve, saveStone, sendEnquiry } from './actions'
 
-export function BuyerActions({ stoneId, canReserve, holdHours }: { stoneId: string; canReserve: boolean; holdHours: number }) {
+export function BuyerActions({ stoneId, canReserve, holdHours, saved: savedAtStart }: { stoneId: string; canReserve: boolean; holdHours: number; saved: boolean }) {
   const router = useRouter()
   const [open, setOpen] = useState(false)
   const [message, setMessage] = useState('')
   const [notice, setNotice] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null)
   const [pending, start] = useTransition()
+  const [saved, setSaved] = useState(savedAtStart)
+
+  function toggleSave() {
+    start(async () => {
+      const r = await saveStone(stoneId, !saved)
+      if ('error' in r) return setNotice({ kind: 'error', text: r.error })
+      setSaved(!saved)
+      setNotice({ kind: 'ok', text: saved ? 'Removed from your saved stones.' : 'Saved. Find it under Saved stones on your dashboard.' })
+    })
+  }
 
   function send() {
     start(async () => {
@@ -36,6 +46,7 @@ export function BuyerActions({ stoneId, canReserve, holdHours }: { stoneId: stri
       <div className="flex flex-wrap gap-3">
         <Button type="button" variant="outline" disabled={pending} onClick={() => setOpen((o) => !o)} aria-expanded={open}>Enquire</Button>
         {canReserve && <Button type="button" disabled={pending} onClick={hold}>Reserve</Button>}
+        <Button type="button" variant="outline" disabled={pending} onClick={toggleSave} aria-pressed={saved}>{saved ? 'Saved' : 'Save'}</Button>
       </div>
       {open && (
         <div className="mt-4 flex flex-col gap-2">
