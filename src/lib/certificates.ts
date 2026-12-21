@@ -22,6 +22,16 @@ export const CERT_LAB_NAMES: Record<CertLab, string> = {
 /** Report numbers as labs print them: letters, digits, spaces, dots, slashes and dashes, up to 40 characters. */
 export const CERT_NUMBER = /^[A-Za-z0-9][A-Za-z0-9 ./-]{0,39}$/
 
+/** Certificates (file and report number) are for approved accounts only, never signed-out visitors (spec, 0020). */
+export function canSeeCertificate(profile: { status: string } | null | undefined): boolean {
+  return profile?.status === 'approved'
+}
+
+/** True when the first bytes are the "%PDF-" every PDF file starts with. */
+export function looksLikePdf(head: Uint8Array): boolean {
+  return head.length >= 5 && String.fromCharCode(...head.subarray(0, 5)) === '%PDF-'
+}
+
 export function isCertLab(v: unknown): v is CertLab {
   return typeof v === 'string' && (CERT_LABS as readonly string[]).includes(v)
 }

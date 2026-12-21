@@ -52,4 +52,10 @@ describe('requireRole', () => {
     row = { data: { id: 'u1', role: 'buyer', status: 'approved', buyer_tier: 'collector' }, error: null }
     await expect(requireRole('buyer', { tier: 'collector' })).resolves.toMatchObject({ buyer_tier: 'collector' })
   })
+
+  // Added 21 Dec after the break-and-recheck: letting a buyer with no tier into collector pages went unnoticed.
+  it('keeps a buyer with no tier out of collector pages', async () => {
+    row = { data: { id: 'u1', role: 'buyer', status: 'approved', buyer_tier: null }, error: null }
+    await expect(requireRole('buyer', { tier: 'collector' })).rejects.toThrow('redirect /catalogue')
+  })
 })

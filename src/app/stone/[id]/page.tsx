@@ -9,7 +9,7 @@ import { getProfile } from '@/lib/auth'
 import { RESERVATION_HOURS, releaseExpiredReservations } from '@/lib/reservations'
 import { BuyerActions } from './BuyerActions'
 import { certificateOf, signCertificate, signPhotos } from '@/lib/stoneData'
-import { certBadge, certLabName } from '@/lib/certificates'
+import { canSeeCertificate, certBadge, certLabName } from '@/lib/certificates'
 
 export const instant = false
 
@@ -50,7 +50,7 @@ export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
   const certified = certBadge(stone)
   const labName = hasCert ? certLabName(stone.cert_lab) : null
   // Certificates are for approved accounts only (spec: signed URLs, never public). The path itself never leaves the server.
-  if (profile?.status === 'approved' && hasCert) {
+  if (canSeeCertificate(profile) && hasCert) {
     const cert = await certificateOf(stone.id)
     if (cert) {
       certUrl = await signCertificate(cert.path, 60)

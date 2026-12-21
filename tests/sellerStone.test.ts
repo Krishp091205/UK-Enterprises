@@ -68,4 +68,12 @@ describe('parseNewStone', () => {
     expect(parse({ cert_number: '123' })).toHaveProperty('error')
     expect(parse()).toEqual({ value: expect.objectContaining({ certificate_path: null, cert_lab: null, cert_number: null }) })
   })
+
+  // Added 21 Dec after the break-and-recheck: raising the 300-character path cap went unnoticed.
+  it('refuses photo and certificate paths over 300 characters', () => {
+    const long = `${uid}/${'a'.repeat(300)}.jpg`
+    expect(parse({}, [long])).toHaveProperty('error')
+    expect(parse({}, [`${uid}/${'a'.repeat(290)}.jpg`])).toHaveProperty('value')
+    expect(parse({ certificate_path: `${uid}/${'c'.repeat(300)}.pdf`, cert_lab: 'GIA', cert_number: 'G1' })).toHaveProperty('error')
+  })
 })
