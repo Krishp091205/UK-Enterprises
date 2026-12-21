@@ -25,10 +25,13 @@ async function underLimits(what: string, limits: [string, number][]): Promise<bo
   }
 }
 
-/** False once this address has made too many sign-in tries in 15 minutes: 10 for one email, 30 in all. */
+/** False once this address has made too many sign-in tries in 15 minutes: 10 for one email, 30 in all; and
+ *  once one email has had 50 tries from every address together, so guesses spread over many connections are
+ *  capped too (attack check 21 Dec). */
 export async function loginAllowed(email: string): Promise<boolean> {
   const ip = await visitorIp()
-  return underLimits('sign-in', [[`${ip}|${email.toLowerCase()}`, 10], [ip, 30]])
+  const e = email.toLowerCase()
+  return underLimits('sign-in', [[`${ip}|${e}`, 10], [ip, 30], [`password|${e}`, 50]])
 }
 
 /** False once this address has tried 10 sign-ups in 15 minutes (room for a shared college or office network). */

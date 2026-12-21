@@ -16,17 +16,31 @@ describe('loginAllowed', () => {
     rpc.mockResolvedValue({ data: true, error: null })
     expect(await loginAllowed('Buyer@Demo.uke')).toBe(true)
     const keys = rpc.mock.calls.map((c) => c[1].p_key as string)
-    expect(rpc.mock.calls.map((c) => c[1].p_max)).toEqual([10, 30])
+    expect(rpc.mock.calls.map((c) => c[1].p_max)).toEqual([10, 30, 50])
     expect(keys.every((k) => /^[0-9a-f]{64}$/.test(k))).toBe(true)
-    expect(new Set(keys).size).toBe(2)
+    expect(new Set(keys).size).toBe(3)
   })
-  it('refuses when either count is over', async () => {
-    rpc.mockResolvedValueOnce({ data: true, error: null }).mockResolvedValueOnce({ data: false, error: null })
-    expect(await loginAllowed('a@b.co')).toBe(false)
+  it('refuses when any count is over', async () => {
+    for (const over of [0, 1, 2]) {
+      rpc.mockReset()
+      for (let i = 0; i < 3; i++) rpc.mockResolvedValueOnce({ data: i !== over, error: null })
+      expect(await loginAllowed('a@b.co')).toBe(false)
+    }
   })
   it('lets the sign-in through when the count cannot be checked', async () => {
     rpc.mockRejectedValue(new Error('supabaseKey is required.'))
     expect(await loginAllowed('a@b.co')).toBe(true)
+  })
+})
+
+describe('loginAllowed across addresses (attack check 21 Dec)', () => {
+  it('counts one email from every address on one key, apart from login codes, max 50', async () => {
+    rpc.mockResolvedValue({ data: true, error: null })
+    const hash = (s: string) => createHash('sha256').update(s).digest('hex')
+    for (const ip of ['203.0.113.9', '198.51.100.7']) { hdrs.set('x-forwarded-for', ip); await loginAllowed('Buyer@Demo.uke') }
+    const third = rpc.mock.calls.filter((c) => c[1].p_max === 50).map((c) => c[1].p_key)
+    expect(third).toEqual([hash('password|buyer@demo.uke'), hash('password|buyer@demo.uke')])
+    expect(third[0]).not.toBe(hash('code|buyer@demo.uke'))
   })
 })
 
@@ -37,8 +51,8 @@ describe('signupAllowed and applyAllowed', () => {
     expect(await loginAllowed('a@b.co')).toBe(true)
     expect(await signupAllowed()).toBe(true)
     expect(await applyAllowed()).toBe(true)
-    expect(rpc.mock.calls.map((c) => c[1].p_max)).toEqual([10, 30, 10, 5])
-    expect(new Set(rpc.mock.calls.map((c) => c[1].p_key)).size).toBe(4)
+    expect(rpc.mock.calls.map((c) => c[1].p_max)).toEqual([10, 30, 50, 10, 5])
+    expect(new Set(rpc.mock.calls.map((c) => c[1].p_key)).size).toBe(5)
   })
   it('refuse once over the limit', async () => {
     rpc.mockResolvedValue({ data: false, error: null })
@@ -73,7 +87,7 @@ describe('codeAllowed', () => {
     await loginAllowed('a@b.co')
     await codeAllowed('a@b.co')
     const keys = rpc.mock.calls.map((c) => c[1].p_key as string)
-    expect(new Set(keys).size).toBe(3)
+    expect(new Set(keys).size).toBe(4) // shared: address and address|email; own: password|email and code|email
   })
 })
 
@@ -84,7 +98,7 @@ describe('visitor address', () => {
     rpc.mockResolvedValue({ data: true, error: null })
     await loginAllowed('a@b.co')
     const sha = (s: string) => createHash('sha256').update(s).digest('hex')
-    expect(rpc.mock.calls.map((c) => c[1].p_key)).toEqual([sha('203.0.113.9|a@b.co'), sha('203.0.113.9')])
+    expect(rpc.mock.calls.map((c) => c[1].p_key)).toEqual([sha('203.0.113.9|a@b.co'), sha('203.0.113.9'), sha('password|a@b.co')])
   })
 })
 
