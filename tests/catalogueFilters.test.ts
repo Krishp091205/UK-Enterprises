@@ -93,3 +93,27 @@ describe('filters in use', () => {
     expect(p(filterParams(p(s)).toString())).toEqual(p(s))
   })
 })
+
+describe('filter links round trip', () => {
+  const all = 'q=blue+sapphire&category=gem&nature=natural&clarity=VS1&minCarat=0.5&maxCarat=2&minPrice=0&maxPrice=900000&certified=1&lab=GIA&available=1&seller=collection&sort=price_asc'
+  it('reading the filters back from their own link gives the same filters', () => {
+    const f = p(all)
+    expect(parseFilters(filterParams(f))).toEqual(f)
+    expect(parseFilters(filterParams(p('')))).toEqual(p(''))
+  })
+  it('each "remove" tag drops only its own filter and keeps the rest and the sort', () => {
+    const f = p(all)
+    const tags = activeFilters(f)
+    expect(tags.map((t) => t.key).sort()).toEqual(Object.keys(f).filter((k) => k !== 'sort').sort())
+    for (const t of tags) {
+      const after = parseFilters(new URLSearchParams(t.href.split('?')[1] ?? ''))
+      const want: Record<string, unknown> = { ...f }
+      delete want[t.key]
+      expect(after).toEqual(want)
+      expect(t.href).not.toContain('page=')
+    }
+  })
+  it('a junk page number or unknown link value never reaches the filters', () => {
+    expect(p('page=-1&foo=bar&__proto__=x&constructor=y')).toEqual({ sort: 'newest' })
+  })
+})
