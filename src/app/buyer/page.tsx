@@ -49,16 +49,16 @@ export default async function BuyerPage() {
   return (
     <div className="mx-auto w-full max-w-5xl px-6 py-14">
       <header>
-        <h1 className="font-display text-5xl font-semibold leading-tight">Your dashboard</h1>
+        <h1 className="font-display text-4xl font-semibold leading-tight sm:text-5xl">Your dashboard</h1>
         <p className="mt-3 text-stone">Enquiries, reservations and orders in one place.</p>
       </header>
 
       <Section title="My enquiries" isEmpty={asked.length === 0} empty="You have not sent an enquiry yet. Open a stone in the catalogue and choose Enquire.">
-        <ul className="divide-y divide-line border border-line">
+        <ul className="divide-y divide-line overflow-hidden rounded-md border border-line">
           {asked.map((e) => (
             <li key={e.id} className="bg-vault p-5">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                <Link href={`/stone/${e.stone_id}`} className="font-display text-2xl font-semibold hover:text-gold-bright">{titleOf(e.stone_id)}</Link>
+                <Link href={`/stone/${e.stone_id}`} className="font-display text-xl font-semibold hover:text-gold-bright">{titleOf(e.stone_id)}</Link>
                 <span className="text-xs text-stone">{e.status === 'open' ? 'Open' : e.status === 'replied' ? 'Replied' : 'Closed'}</span>
               </div>
               <p className="mt-2 text-sm text-stone">You wrote: <span className="text-ivory">{e.message}</span></p>
@@ -73,10 +73,10 @@ export default async function BuyerPage() {
       </Section>
 
       <Section title="My reservations" isEmpty={reservations.length === 0} empty={`No reservations yet. Reserve a verified stone to hold it for ${RESERVATION_HOURS} hours while we arrange your order.`}>
-        <ul className="divide-y divide-line border border-line">
+        <ul className="divide-y divide-line overflow-hidden rounded-md border border-line">
           {reservations.map((e) => (
             <li key={e.id} className="flex flex-wrap items-baseline justify-between gap-x-4 bg-vault p-5">
-              <Link href={`/stone/${e.stone_id}`} className="font-display text-2xl font-semibold hover:text-gold-bright">{titleOf(e.stone_id)}</Link>
+              <Link href={`/stone/${e.stone_id}`} className="font-display text-xl font-semibold hover:text-gold-bright">{titleOf(e.stone_id)}</Link>
               <span className="text-sm text-stone">{e.admin_reply ?? 'Awaiting reply'}</span>
               <span className="w-full text-xs text-stone">
                 {e.status === 'closed' ? 'No longer held' : `Held until ${heldUntil(e.created_at)}`}
@@ -87,11 +87,11 @@ export default async function BuyerPage() {
       </Section>
 
       <Section title="My orders" isEmpty={orders.length === 0} empty="No orders yet. Once we confirm a reservation, your order appears here for payment.">
-        <ul className="divide-y divide-line border border-line">
+        <ul className="divide-y divide-line overflow-hidden rounded-md border border-line">
           {orders.map((o) => (
             <li key={o.id} className="flex flex-wrap items-center justify-between gap-4 bg-vault p-5">
               <div>
-                <p className="font-display text-2xl font-semibold">{titleOf(o.stone_id)}</p>
+                <p className="font-display text-xl font-semibold">{titleOf(o.stone_id)}</p>
                 <p className="mt-1 text-gold-bright">{formatINR(o.amount_inr)}</p>
               </div>
               <div className="flex flex-col items-end gap-2 text-sm">

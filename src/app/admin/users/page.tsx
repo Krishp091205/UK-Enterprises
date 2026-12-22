@@ -34,8 +34,8 @@ export default async function UsersPage({ searchParams }: PageProps<'/admin/user
     <section className="mx-auto w-full max-w-6xl px-6 py-12">
       <h1 className="font-display text-4xl font-semibold">Users</h1>
 
-      <h2 className="mt-8 font-display text-2xl font-semibold">Sellers awaiting approval ({pending.length})</h2>
-      <div className="mt-3 overflow-x-auto border border-line">
+      <h2 className="mt-8 font-display text-xl font-semibold">Sellers awaiting approval ({pending.length})</h2>
+      <div className="mt-3 overflow-x-auto rounded-md border border-line">
         <table className="w-full text-sm">
           <tbody>
             {pending.length === 0 && <tr><td className="px-3 py-6 text-stone">No sellers are waiting.</td></tr>}
@@ -50,12 +50,12 @@ export default async function UsersPage({ searchParams }: PageProps<'/admin/user
         </table>
       </div>
 
-      <h2 className="mt-10 font-display text-2xl font-semibold">Add a private supplier</h2>
+      <h2 className="mt-10 font-display text-xl font-semibold">Add a private supplier</h2>
       <p className="mt-1 text-sm text-stone">Their stones show as UK Enterprises Collection, and payouts go to UK Enterprises.</p>
-      <div className="mt-4 border border-line bg-vault p-5"><SupplierForm /></div>
+      <div className="mt-4 rounded-md border border-line bg-vault p-5"><SupplierForm /></div>
 
-      <h2 className="mt-12 font-display text-2xl font-semibold">All users{allRes.count != null && ` (${total})`}</h2>
-      <div className="mt-3 overflow-x-auto border border-line">
+      <h2 className="mt-12 font-display text-xl font-semibold">All users{allRes.count != null && ` (${total})`}</h2>
+      <div className="mt-3 overflow-x-auto rounded-md border border-line">
         <table className="w-full min-w-[40rem] text-sm">
           <thead className="bg-vault"><tr>{['Name', 'Business', 'Type', 'Status'].map((h) => <th key={h} className={th}>{h}</th>)}</tr></thead>
           <tbody>

@@ -21,8 +21,8 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
   const f = parseFilters(params)
   const page = pageNumber(params.get('page'))
 
-  await releaseExpiredReservations()
   const supabase = await createClient() // RLS decides which tiers are visible
+  await releaseExpiredReservations() // after createClient: it reads the clock, which prerendering refuses
   let q = supabase.from('stones').select(`${CARD_COLUMNS},seller_id`, { count: 'exact' }).in('status', ['verified', 'reserved'])
   if (f.category) q = q.eq('category', f.category)
   if (f.nature) q = q.eq('nature', f.nature)
@@ -59,7 +59,7 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
   return (
     <div className="mx-auto w-full max-w-6xl px-6 py-14">
       <header className="mb-10 max-w-2xl">
-        <h1 className="font-display text-5xl font-semibold leading-tight">The catalogue</h1>
+        <h1 className="font-display text-4xl font-semibold leading-tight sm:text-5xl">The catalogue</h1>
         <p className="mt-3 leading-relaxed text-stone">
           Every stone here has passed a factory check before it was listed.
         </p>
@@ -67,9 +67,9 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
       <Filters filters={f} />
       <p className="mt-8 mb-5 text-sm text-stone">{total} {total === 1 ? 'stone' : 'stones'}</p>
       {error ? (
-        <p role="alert" className="border border-ruby p-6 text-ruby">The catalogue could not be loaded. Try again in a moment.</p>
+        <p role="alert" className="rounded-md border border-ruby p-6 text-ruby">The catalogue could not be loaded. Try again in a moment.</p>
       ) : stones.length === 0 ? (
-        <div className="border border-line px-6 py-16 text-center">
+        <div className="rounded-md border border-line px-6 py-16 text-center">
           <p className="font-display text-3xl">No stones match these filters</p>
           <p className="mt-2 text-stone">Widen the carat or price range, or clear the filters to see everything.</p>
           <Link href="/catalogue" className={`${buttonClass('outline')} mt-6`}>Clear filters</Link>

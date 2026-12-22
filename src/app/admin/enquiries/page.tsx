@@ -55,9 +55,9 @@ export default async function EnquiriesPage({ searchParams }: PageProps<'/admin/
           {enquiries.map((e) => {
             const sellable = e.stone && !held.has(e.stone.id) && (e.stone.status === 'verified' || (e.stone.status === 'reserved' && e.kind === 'reservation'))
             return (
-              <li key={e.id} className="border border-line bg-vault p-5">
+              <li key={e.id} className="rounded-md border border-line bg-vault p-5">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                  <h2 className="font-display text-2xl font-semibold">{e.stone?.title ?? 'Removed stone'}</h2>
+                  <h2 className="font-display text-xl font-semibold">{e.stone?.title ?? 'Removed stone'}</h2>
                   <span className="text-xs text-stone">{fmt(e.created_at)} · {e.kind === 'reservation' ? `Reservation until ${heldUntil(e.created_at)} · ` : ''}{e.status === 'replied' ? 'Replied' : 'Open'}</span>
                 </div>
                 <p className="mt-1 text-sm text-stone">
@@ -81,8 +81,8 @@ export default async function EnquiriesPage({ searchParams }: PageProps<'/admin/
       )}
       <Pager page={page} size={PAGE_SIZE} total={total} label="Enquiry pages" href={(n) => (n > 1 ? `/admin/enquiries?page=${n}` : '/admin/enquiries')} />
 
-      <h2 className="mt-14 font-display text-2xl font-semibold">Reserved stones</h2>
-      <ul className="mt-3 divide-y divide-line border border-line">
+      <h2 className="mt-14 font-display text-xl font-semibold">Reserved stones</h2>
+      <ul className="mt-3 divide-y divide-line overflow-hidden rounded-md border border-line">
         {(reserved ?? []).length === 0 && <li className="px-4 py-6 text-stone">No stones are reserved.</li>}
         {(reserved ?? []).map((s) => (
           <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">

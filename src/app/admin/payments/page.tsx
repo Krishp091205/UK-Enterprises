@@ -53,18 +53,18 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
       <h1 className="font-display text-4xl font-semibold">Payments</h1>
       <p className="mt-2 text-stone">Mark an order paid once its money reaches UK Enterprises. Payout marks are a record only: pay sellers outside the site.</p>
 
-      <dl className="mt-8 grid grid-cols-2 gap-px border border-line bg-line lg:grid-cols-4">
+      <dl className="mt-8 grid grid-cols-2 gap-px overflow-hidden rounded-md border border-line bg-line lg:grid-cols-4">
         {tiles.map((t) => (
           <div key={t.label} className="bg-vault px-5 py-6">
             <dt className="text-sm text-stone">{t.label}</dt>
-            <dd className="mt-2 font-display text-4xl font-semibold tabular-nums text-gold-bright">{formatINR(t.value)}</dd>
+            <dd className="mt-2 font-display text-2xl font-semibold tabular-nums sm:text-3xl text-gold-bright">{formatINR(t.value)}</dd>
             <p className="mt-1 text-xs text-stone">{t.note}</p>
           </div>
         ))}
       </dl>
 
-      <h2 className="mt-12 font-display text-2xl font-semibold">Orders{list.count != null && ` (${total})`}</h2>
-      <div className="mt-3 overflow-x-auto border border-line">
+      <h2 className="mt-12 font-display text-xl font-semibold">Orders{list.count != null && ` (${total})`}</h2>
+      <div className="mt-3 overflow-x-auto rounded-md border border-line">
         <table className="w-full min-w-[56rem] text-sm">
           <thead className="bg-vault">
             <tr>

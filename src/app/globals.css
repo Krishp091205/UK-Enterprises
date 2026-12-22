@@ -1,23 +1,34 @@
 @import "tailwindcss";
 
-/* UK Enterprises theme: dark jeweller's showroom. Near-black, warm gold, ivory. */
+/* UK Enterprises theme: near-black, thin borders, one gold accent. */
 @theme {
-  --color-ink: #0e0c09;        /* page background */
-  --color-vault: #16130e;      /* raised surfaces, inputs */
-  --color-vault-2: #1f1b14;    /* hover surfaces */
-  --color-line: #2e2819;       /* borders, dividers */
-  --color-ivory: #f2ecdd;      /* primary text */
-  --color-stone: #a69d89;      /* secondary text */
+  --color-ink: #0a0a09;        /* page background */
+  --color-vault: #121211;      /* raised surfaces, inputs */
+  --color-vault-2: #1b1a18;    /* hover surfaces */
+  --color-line: #292824;       /* borders, dividers */
+  --color-ivory: #f5f3ee;      /* primary text */
+  --color-stone: #9c9990;      /* secondary text, second line of headings */
   --color-gold: #c9a24b;       /* accent */
-  --color-gold-bright: #e4c274;/* accent hover, headings accent */
-  --color-ruby: #d0636b;       /* errors */
+  --color-gold-bright: #e4c274;/* accent hover, values */
+  --color-gold-deep: #80601a;  /* gold text on the white header */
+  --color-ruby: #e0757d;       /* errors */
   --color-emerald: #6fb58a;    /* success */
 
-  --font-display: var(--font-cormorant), "Times New Roman", serif;
-  --font-sans: var(--font-manrope), system-ui, sans-serif;
+  /* Chart streams: used inside data pictures only. */
+  --color-s-blue: #6f9fe0;
+  --color-s-purple: #a78be0;
+  --color-s-pink: #dc7fae;
+
+  --font-display: var(--font-rupee), var(--font-manrope), system-ui, sans-serif;
+  --font-sans: var(--font-rupee), var(--font-manrope), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --font-wordmark: var(--font-cormorant), "Times New Roman", serif;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
 }
 
-html { background: var(--color-ink); color-scheme: dark; }
+html { background: var(--color-ink); color-scheme: dark; scroll-padding-top: 2rem; }
 
 body {
   background: var(--color-ink);
@@ -25,6 +36,30 @@ body {
   font-family: var(--font-sans);
 }
 
+@layer base {
+  h1, h2, h3 { letter-spacing: -0.03em; text-wrap: balance; }
+}
+
+@utility label-mono {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  line-height: 1.4;
+  color: var(--color-stone);
+}
+
 ::selection { background: var(--color-gold); color: var(--color-ink); }
 
 :focus-visible { outline: 2px solid var(--color-gold-bright); outline-offset: 2px; }
+.on-white :focus-visible { outline-color: var(--color-gold-deep); }
+
+/* Accordion rows: the browser's own marker is replaced by a plus or minus. */
+summary { cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+
+@keyframes typing { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(1.2px); } }
+.agent-typing { animation: typing 1.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }

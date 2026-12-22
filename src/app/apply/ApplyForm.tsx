@@ -12,7 +12,7 @@ export function ApplyForm() {
 
   if (done) {
     return (
-      <div className="border border-line bg-vault p-8 text-center">
+      <div className="rounded-md border border-line bg-vault p-8 text-center">
         <h2 className="font-display text-3xl text-gold-bright">Application received</h2>
         <p className="mt-3 text-stone">Our team reviews every application personally. If approved, you will receive an invitation by email to set your password.</p>
       </div>

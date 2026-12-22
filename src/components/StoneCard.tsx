@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { Gem } from '@/components/Gem'
 import { formatINR } from '@/lib/format'
 import type { StoneCard as Stone } from '@/lib/stoneData'
 
@@ -14,10 +15,7 @@ export function Placeholder({ className = '' }: { className?: string }) {
       aria-hidden
       className={`flex items-center justify-center bg-[radial-gradient(circle_at_50%_40%,var(--color-vault-2),var(--color-vault))] ${className}`}
     >
-      <svg viewBox="0 0 64 56" className="h-16 w-16 text-gold/40" fill="none" stroke="currentColor" strokeWidth="1">
-        <path d="M16 4h32l14 16-30 32L2 20 16 4Z" />
-        <path d="M2 20h60M22 20l10 32 10-32M16 4l6 16M48 4l-6 16M32 4l-10 16M32 4l10 16" />
-      </svg>
+      <Gem hue="diamond" className="w-1/2 max-w-44 opacity-35" />
     </div>
   )
 }
@@ -28,7 +26,7 @@ export function StoneCard({ stone, photoUrl }: { stone: Stone; photoUrl?: string
     <li>
       <Link
         href={`/stone/${stone.id}`}
-        className="group flex h-full flex-col border border-line bg-vault transition-colors hover:border-gold"
+        className="group flex h-full flex-col overflow-hidden rounded-md border border-line bg-vault transition-colors hover:border-gold"
       >
         <div className="relative aspect-[4/5] overflow-hidden border-b border-line">
           {photoUrl ? (
@@ -39,17 +37,17 @@ export function StoneCard({ stone, photoUrl }: { stone: Stone; photoUrl?: string
           )}
           <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
             {stone.tier === 'collector' && (
-              <span className="bg-gold px-2 py-1 text-xs font-semibold text-ink">Collector Reserve</span>
+              <span className="rounded-[4px] bg-gold px-2 py-1 text-xs font-semibold text-ink">Collector Reserve</span>
             )}
             {reserved && (
-              <span className="border border-ruby bg-ink/80 px-2 py-1 text-xs font-semibold text-ruby">Reserved</span>
+              <span className="rounded-[4px] border border-ruby bg-ink/80 px-2 py-1 text-xs font-semibold text-ruby">Reserved</span>
             )}
           </div>
         </div>
         <div className="flex flex-1 flex-col gap-3 p-5">
           <div className="flex items-baseline justify-between gap-4">
-            <h2 className="font-display text-2xl font-semibold leading-tight">{stone.title}</h2>
-            <p className="shrink-0 font-display text-2xl text-gold-bright">{stone.carat} <span className="text-base text-stone">ct</span></p>
+            <h2 className="font-display text-lg font-semibold leading-snug">{stone.title}</h2>
+            <p className="shrink-0 font-mono text-base text-gold-bright">{stone.carat} <span className="text-xs text-stone">ct</span></p>
           </div>
           <p className="text-sm text-stone">
             {natureLabel[stone.nature] ?? stone.nature}

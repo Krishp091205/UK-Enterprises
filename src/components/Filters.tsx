@@ -9,7 +9,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 export function Filters({ filters }: { filters: StoneFilters }) {
   return (
-    <form method="get" action="/catalogue" className="grid gap-4 border border-line bg-vault p-5 sm:grid-cols-2 lg:grid-cols-4">
+    <form method="get" action="/catalogue" className="grid gap-4 rounded-md border border-line bg-vault p-5 sm:grid-cols-2 lg:grid-cols-4">
       <label className={label}>Category
         <select name="category" defaultValue={filters.category ?? ''} className={field}>
           <option value="">All</option>

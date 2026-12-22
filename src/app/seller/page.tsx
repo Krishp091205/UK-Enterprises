@@ -41,20 +41,20 @@ export default async function SellerPage() {
     <div className="mx-auto w-full max-w-5xl px-6 py-14">
       <header className="mb-10 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-5xl font-semibold leading-tight">Your stones</h1>
+          <h1 className="font-display text-4xl font-semibold leading-tight sm:text-5xl">Your stones</h1>
           <p className="mt-3 text-stone">New listings appear in the catalogue once they pass the factory check.</p>
         </div>
         <Link href="/seller/new" className={buttonClass('gold')}>Add stone</Link>
       </header>
 
       {stones.length === 0 ? (
-        <div className="border border-line px-6 py-16 text-center">
+        <div className="rounded-md border border-line px-6 py-16 text-center">
           <p className="font-display text-3xl">You have not listed a stone yet</p>
           <p className="mt-2 text-stone">Add your first stone with photos and a certificate to start the factory check.</p>
           <Link href="/seller/new" className={`${buttonClass('gold')} mt-6`}>Add stone</Link>
         </div>
       ) : (
-        <ul className="divide-y divide-line border border-line">
+        <ul className="divide-y divide-line overflow-hidden rounded-md border border-line">
           {stones.map((s) => (
             <li key={s.id} className="flex gap-5 bg-vault p-4">
               <div className="h-24 w-20 shrink-0 overflow-hidden border border-line">
@@ -67,7 +67,7 @@ export default async function SellerPage() {
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                  <h2 className="font-display text-2xl font-semibold">{s.title}</h2>
+                  <h2 className="font-display text-xl font-semibold">{s.title}</h2>
                   <StatusBadge status={s.status} />
                 </div>
                 <p className="text-sm text-stone">{s.carat} ct, {formatINR(s.price_inr)}</p>
@@ -91,7 +91,7 @@ export default async function SellerPage() {
         {sales.length === 0 ? (
           <p className="mt-3 text-stone">No sales yet. Orders for your stones will appear here.</p>
         ) : (
-          <div className="mt-5 overflow-x-auto border border-line">
+          <div className="mt-5 overflow-x-auto rounded-md border border-line">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-line text-stone">
                 <tr><th className="p-3 font-normal">Stone</th><th className="p-3 text-right font-normal">Amount</th><th className="p-3 text-right font-normal">Commission</th><th className="p-3 text-right font-normal">Your payout</th><th className="p-3 font-normal">Payout status</th></tr>

@@ -8,5 +8,5 @@ const map: Record<string, { label: string; cls: string }> = {
 
 export function StatusBadge({ status }: { status: string }) {
   const m = map[status] ?? { label: status, cls: 'border-line text-stone' }
-  return <span className={`inline-block border px-2 py-0.5 text-xs font-semibold ${m.cls}`}>{m.label}</span>
+  return <span className={`inline-block rounded-[4px] border px-2 py-0.5 text-xs font-semibold ${m.cls}`}>{m.label}</span>
 }

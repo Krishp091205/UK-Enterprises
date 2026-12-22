@@ -28,7 +28,7 @@ async function Applications() {
   return (
     <>
       <h2 className="mt-8 font-display text-2xl">Pending ({pending.length})</h2>
-      <div className="mt-3 overflow-x-auto border border-line">
+      <div className="mt-3 overflow-x-auto rounded-md border border-line">
         <table className="w-full text-sm">
           <thead className="bg-vault"><tr>
             {['Name', 'Business', 'City', 'Phone', 'Email', 'Note', 'Date', ''].map((h) => <th key={h} className={th}>{h}</th>)}
@@ -47,7 +47,7 @@ async function Applications() {
         </table>
       </div>
       <h2 className="mt-10 font-display text-2xl">Recently processed</h2>
-      <div className="mt-3 overflow-x-auto border border-line">
+      <div className="mt-3 overflow-x-auto rounded-md border border-line">
         <table className="w-full text-sm">
           <tbody>
             {done.length === 0 && <tr><td className="px-3 py-6 text-stone">Nothing yet.</td></tr>}

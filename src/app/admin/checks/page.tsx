@@ -47,9 +47,9 @@ export default async function ChecksPage() {
       ) : (
         <ul className="mt-8 flex flex-col gap-6">
           {stones.map((s) => (
-            <li key={s.id} className="grid gap-6 border border-line bg-vault p-5 lg:grid-cols-[1fr_1fr_18rem]">
+            <li key={s.id} className="grid gap-6 rounded-md border border-line bg-vault p-5 lg:grid-cols-[1fr_1fr_18rem]">
               <div>
-                <h2 className="font-display text-2xl font-semibold">{s.title}</h2>
+                <h2 className="font-display text-xl font-semibold">{s.title}</h2>
                 <div className="mt-3 flex gap-2">
                   {s.photos.length === 0 && <Placeholder className="h-24 w-20" />}
                   {s.photos.slice(0, 3).map((p) => urls.get(p) ? (

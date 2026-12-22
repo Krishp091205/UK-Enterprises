@@ -80,7 +80,7 @@ export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
             {stone.tier === 'collector' && <span className="bg-gold px-2 py-1 text-xs font-semibold text-ink">Collector Reserve</span>}
             {reserved && <span className="border border-ruby px-2 py-1 text-xs font-semibold text-ruby">Reserved</span>}
           </div>
-          <h1 className="mt-4 font-display text-5xl font-semibold leading-tight">{stone.title}</h1>
+          <h1 className="mt-4 font-display text-4xl font-semibold leading-tight sm:text-5xl">{stone.title}</h1>
           <p className="mt-4 font-display text-4xl text-gold-bright">{formatINR(stone.price_inr)}</p>
           <p className="mt-1 text-sm text-stone">Sold by {stone.seller_label}</p>
 

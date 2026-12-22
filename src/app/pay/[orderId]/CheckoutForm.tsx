@@ -59,7 +59,7 @@ export function CheckoutForm({ orderId, amount }: { orderId: string; amount: num
 
   if (ref) {
     return (
-      <div role="status" className="border border-emerald/60 bg-vault p-8">
+      <div role="status" className="rounded-md border border-emerald/60 bg-vault p-8">
         <p className="font-display text-4xl font-semibold text-emerald">Payment received</p>
         <p className="mt-3 text-stone">Thank you. Your stone is now yours; we will arrange the handover.</p>
         <p className="mt-6 text-sm text-stone">Payment reference</p>
@@ -70,7 +70,7 @@ export function CheckoutForm({ orderId, amount }: { orderId: string; amount: num
   }
 
   return (
-    <form onSubmit={submit} noValidate autoComplete="off" className="border border-line bg-vault p-6 sm:p-8">
+    <form onSubmit={submit} noValidate autoComplete="off" className="rounded-md border border-line bg-vault p-6 sm:p-8">
       <div role="tablist" aria-label="Payment method" className="flex border-b border-line">
         {TABS.map((t) => (
           <button
