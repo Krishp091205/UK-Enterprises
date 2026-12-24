@@ -41,4 +41,20 @@ describe('saved stones', () => {
     const collector = await asUser('collector')
     expect((await collector.from('saved_stones').insert({ buyer_id: await userId(collector), stone_id: await stone('verified', 'collector') })).error).toBeNull()
   })
+  it('saving an already saved stone at the 200 limit counts as saved, and a 201st is refused (migration 0024)', async () => {
+    const buyer = await asUser('open_buyer')
+    const bid = await userId(buyer)
+    const first = await stone()
+    const seller = await asUser('seller')
+    const sid = await userId(seller)
+    const rows = Array.from({ length: 199 }, (_, i) => ({ seller_id: sid, title: `saved-cap-${i}`, category: 'gem', nature: 'natural', carat: 1, status: 'verified', tier: 'open' }))
+    const { data, error } = await service().from('stones').insert(rows).select('id')
+    if (error) throw error
+    const saves = [first, ...data.map((r) => r.id as string)].map((stone_id) => ({ buyer_id: bid, stone_id }))
+    expect((await service().from('saved_stones').insert(saves)).error).toBeNull()
+    // pressing Save again on a saved stone hits the primary key (23505), not the limit
+    expect((await buyer.from('saved_stones').insert({ buyer_id: bid, stone_id: first })).error?.code).toBe('23505')
+    const extra = await stone()
+    expect((await buyer.from('saved_stones').insert({ buyer_id: bid, stone_id: extra })).error?.message).toContain('saved stones limit')
+  })
 })
