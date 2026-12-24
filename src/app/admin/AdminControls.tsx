@@ -142,9 +142,9 @@ export function PayoutButton({ orderId, label }: { orderId: string; label: strin
   )
 }
 
-export function AwaitingPaymentControls({ orderId }: { orderId: string }) {
+export function AwaitingPaymentControls({ orderId, defaultRef = '' }: { orderId: string; defaultRef?: string }) {
   const { run, pending, msg } = useRun()
-  const [ref, setRef] = useState('')
+  const [ref, setRef] = useState(defaultRef)
   return (
     <div className="flex flex-col gap-1">
       <form className="flex gap-2" onSubmit={(e) => { e.preventDefault(); run(() => confirmPayment(orderId, ref), 'Marked paid.') }}>

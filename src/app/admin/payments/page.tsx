@@ -37,6 +37,12 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
   if (list.error && list.error.code !== 'PGRST103') throw list.error
   if (sum.error) throw sum.error
   const orders = (list.data ?? []) as unknown as Row[]
+  // Online payments the provider reported for orders still awaiting payment (none while online payments are off).
+  const awaitingIds = orders.filter((o) => o.status === 'awaiting_payment').map((o) => o.id)
+  const { data: onlineRows } = awaitingIds.length
+    ? await supabase.from('online_payments').select('order_id,status,provider_payment_id,paid_paise').in('order_id', awaitingIds).in('status', ['paid', 'amount_mismatch'])
+    : { data: [] }
+  const online = new Map((onlineRows ?? []).map((r) => [r.order_id as string, r as { status: string; provider_payment_id: string | null; paid_paise: number | null }]))
   const total = list.count ?? orders.length
   const s = sum.data as Summary
   const tiles = [
@@ -92,8 +98,14 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
                     {isPrivate ? <span className="text-gold-bright">UK Enterprises</span> : formatINR(o.amount_inr - o.commission_inr)}
                   </td>
                   <td className={td}>{ORDER_LABEL[o.status]}</td>
-                  <td className={`${td} font-mono text-xs text-stone`}>{o.payment_ref ?? '-'}</td>
-                  <td className={td}>{action ? <PayoutButton orderId={o.id} label={action} /> : o.status === 'awaiting_payment' ? <AwaitingPaymentControls orderId={o.id} /> : null}</td>
+                  <td className={`${td} font-mono text-xs text-stone`}>
+                    {o.payment_ref ?? '-'}
+                    {online.get(o.id)?.status === 'paid' && <span className="mt-1 block font-sans text-emerald">Paid online: {online.get(o.id)!.provider_payment_id}</span>}
+                    {online.get(o.id)?.status === 'amount_mismatch' && (
+                      <span className="mt-1 block font-sans text-ruby">Online amount differs: {formatINR(Math.round((online.get(o.id)!.paid_paise ?? 0) / 100))} paid. Check with Razorpay before marking paid.</span>
+                    )}
+                  </td>
+                  <td className={td}>{action ? <PayoutButton orderId={o.id} label={action} /> : o.status === 'awaiting_payment' ? <AwaitingPaymentControls orderId={o.id} defaultRef={online.get(o.id)?.status === 'paid' ? online.get(o.id)!.provider_payment_id ?? '' : ''} /> : null}</td>
                 </tr>
               )
             })}

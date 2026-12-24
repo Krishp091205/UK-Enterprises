@@ -4,6 +4,7 @@ let result: { data: unknown; error: { message: string } | null }
 vi.mock('next/cache', () => ({ revalidatePath: () => {} }))
 vi.mock('@/lib/auth', () => ({ requireRole: async () => ({}) }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ rpc: async () => result }) }))
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => { throw new Error('not used by the demo checkout') } }))
 const { payDemo } = await import('@/app/pay/[orderId]/actions')
 
 const OID = '11111111-1111-4111-8111-111111111111'

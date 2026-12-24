@@ -3,6 +3,9 @@
 import { revalidatePath } from 'next/cache'
 import { requireRole } from '@/lib/auth'
 import { isUuid } from '@/lib/format'
+import { startOnlinePaymentCore } from '@/lib/payments/online'
+import { razorpayConfig } from '@/lib/payments/razorpay'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { createClient } from '@/lib/supabase/server'
 
 export type PayMethod = 'upi' | 'card' | 'netbanking'
@@ -25,4 +28,20 @@ export async function payDemo(orderId: string, method: PayMethod): Promise<{ ref
   revalidatePath('/buyer')
   revalidatePath(`/pay/${orderId}`)
   return { ref: data }
+}
+
+/** Online payment (switched off by default): returns the provider's hosted payment page to send the buyer to. */
+export async function startOnlinePayment(orderId: string): Promise<{ url: string } | { error: string }> {
+  const profile = await requireRole('buyer')
+  if (!isUuid(orderId)) return { error: 'This order can no longer be paid. Check your dashboard for its status.' }
+  const cfg = razorpayConfig()
+  if (!cfg) return { error: 'Online payment is not available. Pay UK Enterprises directly as agreed.' }
+  return startOnlinePaymentCore({
+    db: await createClient(),
+    svc: createAdminClient(),
+    cfg,
+    buyerId: profile.id,
+    orderId,
+    siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? '',
+  })
 }
