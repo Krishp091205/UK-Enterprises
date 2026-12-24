@@ -21,7 +21,7 @@ export function homeFor(p: Pick<Profile, 'role' | 'status'>): string {
 }
 
 // failed: the profile read hit a fault (database down or slow), which must not be mistaken for a missing profile.
-async function loadProfile() {
+export async function loadProfile() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return { supabase, user, profile: null, failed: false }

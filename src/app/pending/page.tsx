@@ -1,13 +1,15 @@
 import { redirect } from 'next/navigation'
-import { getProfile, homeFor } from '@/lib/auth'
+import { homeFor, loadProfile } from '@/lib/auth'
 
 export const metadata = { title: 'Awaiting approval' }
 
 export const instant = false
 
 export default async function PendingPage() {
-  const profile = await getProfile()
-  if (!profile) redirect('/login')
+  const { user, profile, failed } = await loadProfile()
+  // A passing fault on the profile read shows the error page; sending them to login looked like being signed out.
+  if (failed) throw new Error('Could not load the account')
+  if (!profile) redirect(user ? '/login?error=setup_incomplete' : '/login')
   if (profile.status === 'approved') redirect(homeFor(profile))
   const rejected = profile.status === 'rejected'
   return (
