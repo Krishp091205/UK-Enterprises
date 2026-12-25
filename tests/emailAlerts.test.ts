@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('server-only', () => ({}))
 vi.mock('next/server', () => ({ after: () => { throw new Error('outside a request') } }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => { throw new Error('tests pass their own db') } }))
-const { sendEmail, emailProvider } = await import('@/lib/email/send')
+const { sendEmail, emailProvider, parseFrom, zeptoUrl } = await import('@/lib/email/send')
 const { later, notifyNewEnquiry, notifyReply, loginCode } = await import('@/lib/email/alerts')
 
 const email = { subject: 's', html: '<p>h</p>', text: 'h' }
@@ -40,6 +40,56 @@ describe('sending', () => {
     expect(await sendEmail('a@x.co', email)).toBe(false)
     delete process.env.RESEND_API_KEY
     expect(await sendEmail('a@x.co', email)).toBe(false)
+  })
+  it('"zeptomail" posts the email to ZeptoMail with the token, and a failure never throws', async () => {
+    process.env.EMAIL_PROVIDER = 'zeptomail'; process.env.ZEPTOMAIL_TOKEN = 'tok'; process.env.EMAIL_FROM = 'UK Enterprises <alerts@uk.co>'
+    const f = vi.fn().mockResolvedValue({ ok: true }); vi.stubGlobal('fetch', f)
+    expect(emailProvider()).toBe('zeptomail')
+    expect(await sendEmail('a@x.co', email)).toBe(true)
+    const [url, init] = f.mock.calls[0]
+    expect(url).toBe('https://api.zeptomail.com/v1.1/email')
+    expect(init.method).toBe('POST')
+    expect(init.headers.Authorization).toBe('Zoho-enczapikey tok')
+    expect(JSON.parse(init.body)).toEqual({
+      from: { address: 'alerts@uk.co', name: 'UK Enterprises' },
+      to: [{ email_address: { address: 'a@x.co' } }],
+      subject: 's', htmlbody: '<p>h</p>', textbody: 'h',
+    })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    f.mockResolvedValue({ ok: false, status: 401 })
+    expect(await sendEmail('a@x.co', email)).toBe(false)
+    f.mockRejectedValue(new Error('network'))
+    expect(await sendEmail('a@x.co', email)).toBe(false)
+  })
+  it('"zeptomail" takes the token with or without its prefix, and the account\'s own api host', async () => {
+    process.env.EMAIL_PROVIDER = 'zeptomail'; process.env.EMAIL_FROM = 'alerts@uk.co'
+    process.env.ZEPTOMAIL_TOKEN = 'Zoho-enczapikey  tok2'; process.env.ZEPTOMAIL_HOST = 'api.zeptomail.in'
+    const f = vi.fn().mockResolvedValue({ ok: true }); vi.stubGlobal('fetch', f)
+    expect(await sendEmail('a@x.co', email)).toBe(true)
+    expect(f.mock.calls[0][0]).toBe('https://api.zeptomail.in/v1.1/email')
+    expect(f.mock.calls[0][1].headers.Authorization).toBe('Zoho-enczapikey tok2')
+    expect(JSON.parse(f.mock.calls[0][1].body).from).toEqual({ address: 'alerts@uk.co' })
+  })
+  it('"zeptomail" never sends the token to another host, and sends nothing without a token or sender', async () => {
+    process.env.EMAIL_PROVIDER = 'zeptomail'; process.env.ZEPTOMAIL_TOKEN = 'tok'; process.env.EMAIL_FROM = 'alerts@uk.co'
+    const f = vi.fn().mockResolvedValue({ ok: true }); vi.stubGlobal('fetch', f)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    for (const h of ['evil.example', 'api.zeptomail.com.evil.example', 'https://api.zeptomail.com', 'api.zeptomail.com/x']) {
+      process.env.ZEPTOMAIL_HOST = h
+      expect(zeptoUrl()).toBeNull()
+      expect(await sendEmail('a@x.co', email)).toBe(false)
+    }
+    delete process.env.ZEPTOMAIL_HOST
+    delete process.env.ZEPTOMAIL_TOKEN
+    expect(await sendEmail('a@x.co', email)).toBe(false)
+    process.env.ZEPTOMAIL_TOKEN = 'tok'; delete process.env.EMAIL_FROM
+    expect(await sendEmail('a@x.co', email)).toBe(false)
+    expect(f).not.toHaveBeenCalled()
+  })
+  it('parseFrom reads a sender with or without a name', () => {
+    expect(parseFrom('UK Enterprises <alerts@uk.co>')).toEqual({ address: 'alerts@uk.co', name: 'UK Enterprises' })
+    expect(parseFrom('"UK Enterprises" <alerts@uk.co>')).toEqual({ address: 'alerts@uk.co', name: 'UK Enterprises' })
+    expect(parseFrom(' alerts@uk.co ')).toEqual({ address: 'alerts@uk.co' })
   })
   it('later() does nothing at all while email is off', () => {
     delete process.env.EMAIL_PROVIDER
