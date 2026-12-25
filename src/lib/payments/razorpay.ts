@@ -71,6 +71,29 @@ export async function createPaymentLink(
   return { id: body.id, url: body.short_url, expiresAt }
 }
 
+export type CloseResult = 'closed' | 'paid' | 'fault'
+
+/**
+ * Cancels a payment link on Razorpay so it can no longer be paid. When Razorpay refuses (the link was already
+ * paid, expired or cancelled), it reads the link back to say which. Never throws.
+ */
+export async function closePaymentLink(cfg: RazorpayConfig, linkId: string, fetchImpl: typeof fetch = fetch): Promise<CloseResult> {
+  if (!/^plink_[A-Za-z0-9]+$/.test(linkId)) return 'fault'
+  const auth = { Authorization: `Basic ${Buffer.from(`${cfg.keyId}:${cfg.keySecret}`).toString('base64')}` }
+  try {
+    const res = await fetchImpl(`${API}/${linkId}/cancel`, { method: 'POST', headers: auth, signal: AbortSignal.timeout(10_000) })
+    if (res.ok) return 'closed'
+    const back = await fetchImpl(`${API}/${linkId}`, { method: 'GET', headers: auth, signal: AbortSignal.timeout(10_000) })
+    if (!back.ok) return 'fault'
+    const { status } = (await back.json()) as { status?: unknown }
+    if (status === 'paid') return 'paid'
+    if (status === 'expired' || status === 'cancelled') return 'closed'
+    return 'fault'
+  } catch {
+    return 'fault'
+  }
+}
+
 function sameHex(expected: string, given: string | null): boolean {
   if (!given || !/^[0-9a-f]+$/i.test(given)) return false
   const a = Buffer.from(expected, 'hex')

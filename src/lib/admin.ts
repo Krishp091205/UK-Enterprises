@@ -68,6 +68,8 @@ export async function cancelOrderCore(db: SupabaseClient, orderId: string): Prom
   const { error } = await db.rpc('admin_cancel_order', { order_id: orderId })
   if (!error) return { ok: true }
   if (/not cancellable/.test(error.message)) return fail('Only orders awaiting payment can be cancelled.')
+  if (/online payment/.test(error.message)) return fail('This order has an online payment. Confirm it, or refund it in Razorpay, before cancelling.')
+  if (/open payment link/.test(error.message)) return fail('This order has an open online payment link. Try again in a moment.')
   if (/not found|not allowed/.test(error.message)) return fail('Order not found.')
   return fail('Could not cancel the order.')
 }

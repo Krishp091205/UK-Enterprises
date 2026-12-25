@@ -1,8 +1,8 @@
 import { createHmac } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
-import { handleWebhookCore, startOnlinePaymentCore } from '@/lib/payments/online'
+import { closeLinksBeforeCancel, handleWebhookCore, startOnlinePaymentCore } from '@/lib/payments/online'
 import {
-  createPaymentLink, isProviderUrl, parseWebhook, razorpayConfig, verifyWebhookSignature, type RazorpayConfig,
+  closePaymentLink, createPaymentLink, isProviderUrl, parseWebhook, razorpayConfig, verifyWebhookSignature, type RazorpayConfig,
 } from '@/lib/payments/razorpay'
 
 // Online payments (24 Dec): built, switched off by default. Fake keys only; nothing here talks to Razorpay.
@@ -201,9 +201,12 @@ describe('starting an online payment', () => {
   it('closes an open link that is about to run out or has another amount, then makes a new one', async () => {
     for (const old of [{ amount_inr: 5000, expires_at: '2026-12-24T10:10:00Z' }, { amount_inr: 4000, expires_at: '2026-12-25T00:00:00Z' }]) {
       const { db } = fakeDb({ ...openSettings, ...awaitingOrder })
-      const { db: svc, log } = fakeDb({ online_payments: { data: [{ id: 'p1', status: 'created', link_url: 'https://rzp.io/i/old', ...old }] } })
-      expect(await startOnlinePaymentCore(base(db, svc))).toEqual({ url: 'https://rzp.io/i/new' })
-      expect(log.find((l) => l.op === 'update')?.args[0]).toEqual({ status: 'expired' })
+      const { db: svc, log } = fakeDb({ online_payments: { data: [{ id: 'p1', link_id: 'plink_old', status: 'created', link_url: 'https://rzp.io/i/old', ...old }] } })
+      const { f, calls } = okLink()
+      expect(await startOnlinePaymentCore(base(db, svc, f))).toEqual({ url: 'https://rzp.io/i/new' })
+      // the old link is cancelled on Razorpay before the new one is made, so the buyer cannot pay both
+      expect(calls.map((c) => c.url)).toEqual(['https://api.razorpay.com/v1/payment_links/plink_old/cancel', 'https://api.razorpay.com/v1/payment_links'])
+      expect(log.find((l) => l.op === 'update')?.args[0]).toEqual({ status: 'cancelled' })
       expect(log.find((l) => l.op === 'insert')).toBeDefined()
     }
   })
@@ -280,5 +283,140 @@ describe('the webhook', () => {
     const { db: downDb } = fakeDb({})
     ;(downDb as unknown as { rpc: unknown }).rpc = async () => ({ data: null, error: { message: 'fetch failed' } })
     expect(await handleWebhookCore({ svc: () => downDb, cfg: CFG, rawBody: paidEvent(), signature: sign(paidEvent()) })).toBe(500)
+  })
+})
+
+// 25 Dec break-and-recheck: gaps the code breaks found, and the fixes for a buyer paying twice or paying a
+// cancelled order.
+function scriptedFetch(replies: { ok?: boolean; status?: number; json?: unknown; throws?: boolean }[]) {
+  const calls: { url: string; method?: string }[] = []
+  const f = (async (url: string, init: RequestInit) => {
+    calls.push({ url, method: init.method })
+    const r = replies[Math.min(calls.length - 1, replies.length - 1)]
+    if (r.throws) throw new Error('network down')
+    return { ok: r.ok ?? true, status: r.status ?? 200, json: async () => r.json } as Response
+  }) as unknown as typeof fetch
+  return { f, calls }
+}
+
+describe('cancelling a payment link on Razorpay', () => {
+  it('cancels the link and says it is closed', async () => {
+    const { f, calls } = scriptedFetch([{ json: {} }])
+    expect(await closePaymentLink(CFG, 'plink_old', f)).toBe('closed')
+    expect(calls).toEqual([{ url: 'https://api.razorpay.com/v1/payment_links/plink_old/cancel', method: 'POST' }])
+  })
+  it('when Razorpay refuses, reads the link back: paid, already closed, or a fault', async () => {
+    expect(await closePaymentLink(CFG, 'plink_a', scriptedFetch([{ ok: false, status: 400 }, { json: { status: 'paid' } }]).f)).toBe('paid')
+    for (const status of ['expired', 'cancelled']) {
+      expect(await closePaymentLink(CFG, 'plink_a', scriptedFetch([{ ok: false, status: 400 }, { json: { status } }]).f)).toBe('closed')
+    }
+    for (const back of [{ json: { status: 'created' } }, { json: {} }, { ok: false, status: 500 }]) {
+      expect(await closePaymentLink(CFG, 'plink_a', scriptedFetch([{ ok: false, status: 400 }, back]).f)).toBe('fault')
+    }
+    expect(await closePaymentLink(CFG, 'plink_a', scriptedFetch([{ throws: true }]).f)).toBe('fault')
+  })
+  it('never calls Razorpay with a link id that is not one of its own', async () => {
+    for (const id of ['', '../orders', 'plink_a/b', 'plink_a?x=1', 'other_1']) {
+      const { f, calls } = scriptedFetch([{ json: {} }])
+      expect(await closePaymentLink(CFG, id, f), id).toBe('fault')
+      expect(calls).toHaveLength(0)
+    }
+  })
+})
+
+describe('starting an online payment, 25 Dec checks', () => {
+  const base = (db: never, svc: never, f = okLink().f) => ({ db, svc, cfg: CFG, buyerId: 'buyer-1', orderId: OID, siteUrl: 'https://uke.example', fetchImpl: f, now: NOW })
+  const openRow = (over: Record<string, unknown> = {}) => ({ id: 'p1', link_id: 'plink_old', status: 'created', link_url: 'https://rzp.io/i/old', amount_inr: 5000, expires_at: '2026-12-25T00:00:00Z', ...over })
+
+  it('is off, and asks Razorpay nothing, when the site address is missing or not a web address', async () => {
+    for (const siteUrl of ['', '/pay', 'uke.example', 'javascript:x']) {
+      const { db, log } = fakeDb({ ...openSettings, ...awaitingOrder })
+      const { f, calls } = okLink()
+      expect(await startOnlinePaymentCore({ ...base(db, db, f), siteUrl }), siteUrl).toEqual({ error: expect.stringContaining('not available') })
+      expect(calls).toHaveLength(0)
+      expect(log).toHaveLength(0)
+    }
+  })
+  it('makes no new link once a payment arrived, whatever amount it was', async () => {
+    for (const status of ['paid', 'amount_mismatch', 'duplicate']) {
+      const { db } = fakeDb({ ...openSettings, ...awaitingOrder })
+      const { db: svc } = fakeDb({ online_payments: { data: [openRow({ status })] } })
+      const { f, calls } = okLink()
+      expect(await startOnlinePaymentCore(base(db, svc, f)), status).toEqual({ error: expect.stringContaining('has arrived') })
+      expect(calls).toHaveLength(0)
+    }
+  })
+  it('makes a new link instead of reusing a stored one that does not point at Razorpay', async () => {
+    const { db } = fakeDb({ ...openSettings, ...awaitingOrder })
+    const { db: svc, log } = fakeDb({ online_payments: { data: [openRow({ link_url: 'https://evil.example/pay' })] } })
+    expect(await startOnlinePaymentCore(base(db, svc))).toEqual({ url: 'https://rzp.io/i/new' })
+    expect(log.find((l) => l.op === 'insert')).toBeDefined()
+  })
+  it('says the payment arrived, and makes no new link, when the old link was paid just now', async () => {
+    const { db } = fakeDb({ ...openSettings, ...awaitingOrder })
+    const { db: svc, log } = fakeDb({ online_payments: { data: [openRow({ amount_inr: 4000 })] } })
+    const { f, calls } = scriptedFetch([{ ok: false, status: 400 }, { json: { status: 'paid' } }])
+    expect(await startOnlinePaymentCore(base(db, svc, f))).toEqual({ error: expect.stringContaining('has arrived') })
+    expect(calls).toHaveLength(2)
+    expect(log.some((l) => l.op === 'insert' || l.op === 'update')).toBe(false)
+  })
+  it('says try again, and changes nothing, when the old link cannot be cancelled on Razorpay', async () => {
+    const { db } = fakeDb({ ...openSettings, ...awaitingOrder })
+    const { db: svc, log } = fakeDb({ online_payments: { data: [openRow({ amount_inr: 4000 })] } })
+    const { f, calls } = scriptedFetch([{ throws: true }])
+    expect(await startOnlinePaymentCore(base(db, svc, f))).toEqual({ error: expect.stringContaining('Try again') })
+    expect(calls).toHaveLength(1)
+    expect(log.some((l) => l.op === 'insert' || l.op === 'update')).toBe(false)
+  })
+  it('says try again on a database fault while recording the link, and does not hand out another link', async () => {
+    const { db } = fakeDb({ ...openSettings, ...awaitingOrder })
+    let reads = 0
+    const { db: svc } = fakeDb({
+      online_payments: (op) => op === 'insert'
+        ? { error: { message: 'timeout', code: '57014' } }
+        : reads++ === 0 ? { data: [] } : { data: { link_url: 'https://rzp.io/i/other' } },
+    })
+    expect(await startOnlinePaymentCore(base(db, svc))).toEqual({ error: expect.stringContaining('Try again') })
+  })
+})
+
+describe('the webhook, 25 Dec checks', () => {
+  it('answers 500 when a closed link cannot be recorded, so Razorpay sends it again', async () => {
+    const body = JSON.stringify({ event: 'payment_link.cancelled', payload: { payment_link: { entity: { id: 'plink_2' } } } })
+    const { db } = fakeDb({})
+    ;(db as unknown as { rpc: unknown }).rpc = async () => ({ data: null, error: { message: 'fetch failed' } })
+    expect(await handleWebhookCore({ svc: () => db, cfg: CFG, rawBody: body, signature: sign(body) })).toBe(500)
+  })
+})
+
+describe('an admin cancelling an order with online payments', () => {
+  const later = '2026-12-25T00:00:00Z'
+  const earlier = '2026-12-24T09:00:00Z'
+  it('may cancel when the order has no online payment rows, or only closed or run-out links, and asks Razorpay nothing', async () => {
+    for (const data of [[], [{ id: 'p1', link_id: 'plink_1', status: 'expired', expires_at: later }], [{ id: 'p1', link_id: 'plink_1', status: 'created', expires_at: earlier }]]) {
+      const { db: svc } = fakeDb({ online_payments: { data } })
+      const { f, calls } = scriptedFetch([{ json: {} }])
+      expect(await closeLinksBeforeCancel({ svc, cfg: CFG, orderId: OID, fetchImpl: f, now: NOW })).toBeNull()
+      expect(calls).toHaveLength(0)
+    }
+  })
+  it('cancels an open link on Razorpay and marks it cancelled before the order is cancelled', async () => {
+    const { db: svc, log } = fakeDb({ online_payments: { data: [{ id: 'p1', link_id: 'plink_1', status: 'created', expires_at: later }] } })
+    const { f, calls } = scriptedFetch([{ json: {} }])
+    expect(await closeLinksBeforeCancel({ svc, cfg: CFG, orderId: OID, fetchImpl: f, now: NOW })).toBeNull()
+    expect(calls[0].url).toBe('https://api.razorpay.com/v1/payment_links/plink_1/cancel')
+    expect(log.find((l) => l.op === 'update')?.args[0]).toEqual({ status: 'cancelled' })
+  })
+  it('refuses when a payment arrived, the link was just paid, cannot be closed, or online payments are off', async () => {
+    for (const status of ['paid', 'amount_mismatch', 'duplicate']) {
+      const { db: svc } = fakeDb({ online_payments: { data: [{ id: 'p1', link_id: 'plink_1', status, expires_at: later }] } })
+      expect(await closeLinksBeforeCancel({ svc, cfg: CFG, orderId: OID, fetchImpl: scriptedFetch([{ json: {} }]).f, now: NOW })).toContain('online payment')
+    }
+    const open = [{ id: 'p1', link_id: 'plink_1', status: 'created', expires_at: later }]
+    const paidNow = scriptedFetch([{ ok: false, status: 400 }, { json: { status: 'paid' } }])
+    expect(await closeLinksBeforeCancel({ svc: fakeDb({ online_payments: { data: open } }).db, cfg: CFG, orderId: OID, fetchImpl: paidNow.f, now: NOW })).toContain('just been paid')
+    expect(await closeLinksBeforeCancel({ svc: fakeDb({ online_payments: { data: open } }).db, cfg: CFG, orderId: OID, fetchImpl: scriptedFetch([{ throws: true }]).f, now: NOW })).toContain('Try again')
+    expect(await closeLinksBeforeCancel({ svc: fakeDb({ online_payments: { data: open } }).db, cfg: null, orderId: OID, now: NOW })).toContain('runs out')
+    expect(await closeLinksBeforeCancel({ svc: fakeDb({ online_payments: { error: { message: 'x' } } }).db, cfg: CFG, orderId: OID, now: NOW })).toContain('Could not cancel')
   })
 })

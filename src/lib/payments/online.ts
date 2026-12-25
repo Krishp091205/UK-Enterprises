@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { createPaymentLink, isProviderUrl, parseWebhook, verifyWebhookSignature, type RazorpayConfig } from './razorpay'
+import { closePaymentLink, createPaymentLink, isProviderUrl, parseWebhook, verifyWebhookSignature, type RazorpayConfig } from './razorpay'
 
 type Result = { url: string } | { error: string }
 
@@ -25,7 +25,7 @@ export async function startOnlinePaymentCore(args: {
 }): Promise<Result> {
   const { db, svc, cfg, buyerId, orderId } = args
   const now = args.now ?? new Date()
-  if (!cfg) return { error: OFF }
+  if (!cfg || !/^https?:\/\/[^/]/.test(args.siteUrl)) return { error: OFF }
   const { data: settings } = await db.from('payment_settings').select('*').maybeSingle()
   if ((settings as { online_checkout?: unknown } | null)?.online_checkout !== true) return { error: OFF }
 
@@ -35,10 +35,10 @@ export async function startOnlinePaymentCore(args: {
   if (!order || order.status !== 'awaiting_payment' || !(Number(order.amount_inr) > 0)) return { error: NOT_PAYABLE }
 
   const { data: rows, error: re } = await svc
-    .from('online_payments').select('id,link_url,amount_inr,status,expires_at').eq('order_id', orderId)
+    .from('online_payments').select('id,link_id,link_url,amount_inr,status,expires_at').eq('order_id', orderId)
   if (re) return { error: FAULT }
-  const list = (rows ?? []) as { id: string; link_url: string; amount_inr: number; status: string; expires_at: string }[]
-  if (list.some((r) => r.status === 'paid')) return { error: ALREADY }
+  const list = (rows ?? []) as { id: string; link_id: string; link_url: string; amount_inr: number; status: string; expires_at: string }[]
+  if (list.some((r) => ['paid', 'amount_mismatch', 'duplicate'].includes(r.status))) return { error: ALREADY }
 
   // Reuse an open link with the same amount and at least 15 minutes left; close any others first.
   const soon = now.getTime() + 15 * 60_000
@@ -47,7 +47,11 @@ export async function startOnlinePaymentCore(args: {
     return { url: open.link_url }
   }
   if (open) {
-    const { error } = await svc.from('online_payments').update({ status: 'expired' }).eq('id', open.id).eq('status', 'created')
+    // Cancel the old link on Razorpay first, or the buyer could pay both links (25 Dec break-and-recheck).
+    const closed = await closePaymentLink(cfg, open.link_id, args.fetchImpl)
+    if (closed === 'paid') return { error: ALREADY }
+    if (closed !== 'closed') return { error: FAULT }
+    const { error } = await svc.from('online_payments').update({ status: 'cancelled' }).eq('id', open.id).eq('status', 'created')
     if (error) return { error: FAULT }
   }
 
@@ -99,4 +103,34 @@ export async function handleWebhookCore(args: {
   }
   const { error } = await svc.rpc('close_online_payment', { p_link_id: e.linkId, p_status: e.status })
   return error ? 500 : 200
+}
+
+/**
+ * Before an admin cancels an order: cancels its open payment links on Razorpay so nobody can pay a cancelled
+ * order. Returns an error message to show, or null when the order may be cancelled. The database refuses the
+ * cancel itself while a link is open or a payment has arrived (migration 0026).
+ */
+export async function closeLinksBeforeCancel(args: {
+  svc: SupabaseClient
+  cfg: RazorpayConfig | null
+  orderId: string
+  fetchImpl?: typeof fetch
+  now?: Date
+}): Promise<string | null> {
+  const now = (args.now ?? new Date()).getTime()
+  const { data, error } = await args.svc.from('online_payments').select('id,link_id,status,expires_at').eq('order_id', args.orderId)
+  if (error) return 'Could not cancel the order.'
+  const rows = (data ?? []) as { id: string; link_id: string; status: string; expires_at: string }[]
+  if (rows.some((r) => ['paid', 'amount_mismatch', 'duplicate'].includes(r.status))) {
+    return 'This order has an online payment. Confirm it, or refund it in Razorpay, before cancelling.'
+  }
+  for (const r of rows.filter((x) => x.status === 'created' && Date.parse(x.expires_at) > now)) {
+    if (!args.cfg) return 'This order has an open online payment link. It can be cancelled once the link runs out.'
+    const closed = await closePaymentLink(args.cfg, r.link_id, args.fetchImpl)
+    if (closed === 'paid') return 'This order has just been paid online. Check Admin, Payments before cancelling.'
+    if (closed !== 'closed') return 'Could not close the online payment link. Try again in a moment.'
+    const { error: ue } = await args.svc.from('online_payments').update({ status: 'cancelled' }).eq('id', r.id).eq('status', 'created')
+    if (ue) return 'Could not cancel the order.'
+  }
+  return null
 }

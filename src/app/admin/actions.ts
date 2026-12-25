@@ -5,6 +5,8 @@ import { requireRole } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { siteUrl } from '@/lib/collectors'
+import { closeLinksBeforeCancel } from '@/lib/payments/online'
+import { razorpayConfig } from '@/lib/payments/razorpay'
 import {
   approveSellerCore, cancelOrderCore, confirmPaymentCore, createOrderCore, createPrivateSupplierCore, markPayoutCore,
   rejectStoneCore, releaseReservationCore, replyEnquiryCore, verifyStoneCore,
@@ -74,6 +76,9 @@ export async function markPayout(orderId: string): Promise<Result> {
 export async function cancelOrder(orderId: string): Promise<Result> {
   await requireRole('admin')
   if (!isId(orderId)) return bad
+  // Open online payment links are cancelled on Razorpay first, so nobody can pay a cancelled order.
+  const blocked = await closeLinksBeforeCancel({ svc: createAdminClient(), cfg: razorpayConfig(), orderId })
+  if (blocked) return { error: blocked }
   return run(['/admin/payments', '/admin/enquiries', '/buyer', '/catalogue'], (db) => cancelOrderCore(db, orderId))
 }
 

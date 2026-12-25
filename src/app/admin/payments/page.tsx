@@ -37,12 +37,16 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
   if (list.error && list.error.code !== 'PGRST103') throw list.error
   if (sum.error) throw sum.error
   const orders = (list.data ?? []) as unknown as Row[]
-  // Online payments the provider reported for orders still awaiting payment (none while online payments are off).
-  const awaitingIds = orders.filter((o) => o.status === 'awaiting_payment').map((o) => o.id)
-  const { data: onlineRows } = awaitingIds.length
-    ? await supabase.from('online_payments').select('order_id,status,provider_payment_id,paid_paise').in('order_id', awaitingIds).in('status', ['paid', 'amount_mismatch'])
+  // Online payments the provider reported for the orders on this page (none while online payments are off).
+  // A second payment for one order is 'duplicate' and listed apart, so it is never hidden by the first.
+  const pageIds = orders.map((o) => o.id)
+  const { data: onlineRows } = pageIds.length
+    ? await supabase.from('online_payments').select('order_id,status,provider_payment_id,paid_paise').in('order_id', pageIds).in('status', ['paid', 'amount_mismatch', 'duplicate'])
     : { data: [] }
-  const online = new Map((onlineRows ?? []).map((r) => [r.order_id as string, r as { status: string; provider_payment_id: string | null; paid_paise: number | null }]))
+  type OnlineRow = { order_id: string; status: string; provider_payment_id: string | null; paid_paise: number | null }
+  const rowsOnline = (onlineRows ?? []) as OnlineRow[]
+  const online = new Map(rowsOnline.filter((r) => r.status !== 'duplicate').map((r) => [r.order_id, r]))
+  const duplicates = (id: string) => rowsOnline.filter((r) => r.order_id === id && r.status === 'duplicate')
   const total = list.count ?? orders.length
   const s = sum.data as Summary
   const tiles = [
@@ -100,6 +104,9 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
                   <td className={td}>{ORDER_LABEL[o.status]}</td>
                   <td className={`${td} font-mono text-xs text-stone`}>
                     {o.payment_ref ?? '-'}
+                    {duplicates(o.id).map((d) => (
+                      <span key={d.provider_payment_id ?? ''} className="mt-1 block font-sans text-ruby">Paid a second time online: {d.provider_payment_id}, {formatINR(Math.round((d.paid_paise ?? 0) / 100))}. Refund it in Razorpay.</span>
+                    ))}
                     {online.get(o.id)?.status === 'paid' && <span className="mt-1 block font-sans text-emerald">Paid online: {online.get(o.id)!.provider_payment_id}</span>}
                     {online.get(o.id)?.status === 'amount_mismatch' && (
                       <span className="mt-1 block font-sans text-ruby">Online amount differs: {formatINR(Math.round((online.get(o.id)!.paid_paise ?? 0) / 100))} paid. Check with Razorpay before marking paid.</span>
