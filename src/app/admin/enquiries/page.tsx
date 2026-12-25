@@ -1,6 +1,6 @@
 import { Pager, pageNumber } from '@/components/Pager'
 import { requireRole } from '@/lib/auth'
-import { formatINR } from '@/lib/format'
+import { formatDateIST, formatINR } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
 import { heldUntil, releaseExpiredReservations } from '@/lib/reservations'
 import { EnquiryControls, ReleaseButton } from '../AdminControls'
@@ -15,7 +15,7 @@ type E = {
   stone: { id: string; title: string; price_inr: number | null; status: string } | null
 }
 
-const fmt = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+const fmt = formatDateIST
 
 const PAGE_SIZE = 50
 

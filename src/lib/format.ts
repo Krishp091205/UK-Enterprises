@@ -7,6 +7,14 @@ export function formatINR(n: number | null): string {
   return `₹${inr.format(n)}`
 }
 
+const istDate = new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric' })
+
+/** A date as the admin reads it, always in Indian time; the server itself runs in UTC. */
+export function formatDateIST(iso: string): string {
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? '' : istDate.format(d)
+}
+
 export function commission(amountInr: number): number {
   return Math.round(amountInr * COMMISSION_RATE)
 }

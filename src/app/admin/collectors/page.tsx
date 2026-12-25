@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { requireRole } from '@/lib/auth'
+import { formatDateIST } from '@/lib/format'
 import { createClient } from '@/lib/supabase/server'
 import { ReviewButtons } from './ReviewButtons'
 
@@ -10,7 +11,7 @@ type App = {
   city: string; note: string | null; status: string; created_at: string
 }
 
-const fmt = (d: string) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+const fmt = formatDateIST
 
 async function Applications() {
   await requireRole('admin')
