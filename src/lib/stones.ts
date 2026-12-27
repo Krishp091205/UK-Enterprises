@@ -73,6 +73,12 @@ export function searchWords(q: string | undefined): string[] {
   return q ? q.split(' ').filter(Boolean) : []
 }
 
+/** A "from" and "up to" pair in the right order: a visitor who types them the wrong way round
+ *  (from 5 ct up to 1 ct) gets the stones between 1 and 5 ct, not an empty catalogue. */
+export function range(min: number | undefined, max: number | undefined): [number | undefined, number | undefined] {
+  return min !== undefined && max !== undefined && min > max ? [max, min] : [min, max]
+}
+
 const yes = (v: string | null) => v === '1' || v === 'true' || v === 'on'
 
 export function parseFilters(params: URLSearchParams): StoneFilters {
@@ -82,10 +88,8 @@ export function parseFilters(params: URLSearchParams): StoneFilters {
   const category = oneOf(CATEGORIES, params.get('category'))
   const nature = oneOf(NATURES, params.get('nature'))
   const clarity = oneOf(CLARITY_GRADES, params.get('clarity'))
-  const minCarat = num(params.get('minCarat'), MAX_CARAT)
-  const maxCarat = num(params.get('maxCarat'), MAX_CARAT)
-  const minPrice = num(params.get('minPrice'), MAX_PRICE)
-  const maxPrice = num(params.get('maxPrice'), MAX_PRICE)
+  const [minCarat, maxCarat] = range(num(params.get('minCarat'), MAX_CARAT), num(params.get('maxCarat'), MAX_CARAT))
+  const [minPrice, maxPrice] = range(num(params.get('minPrice'), MAX_PRICE), num(params.get('maxPrice'), MAX_PRICE))
   if (category) f.category = category
   if (nature) f.nature = nature
   if (clarity) f.clarity = clarity
