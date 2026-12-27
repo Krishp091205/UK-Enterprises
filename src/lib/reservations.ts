@@ -6,7 +6,10 @@ export const RESERVATION_HOURS = 24
 
 /** When a reservation made at createdAt stops holding the stone, in India time, e.g. "17 Dec, 9:40 am". */
 export function heldUntil(createdAt: string): string {
-  return new Date(new Date(createdAt).getTime() + RESERVATION_HOURS * 3600_000)
+  const start = new Date(createdAt).getTime()
+  // A missing or broken time would print "Invalid Date"; say the plain rule instead.
+  if (Number.isNaN(start)) return `${RESERVATION_HOURS} hours from the request`
+  return new Date(start + RESERVATION_HOURS * 3600_000)
     .toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
 }
 

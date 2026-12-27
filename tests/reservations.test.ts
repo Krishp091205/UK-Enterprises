@@ -12,6 +12,11 @@ describe('reservation time limit', () => {
     expect(RESERVATION_HOURS).toBe(24)
     expect(heldUntil('2026-12-16T04:10:00Z')).toMatch(/^17 Dec(,| at) 9:40\s?am$/i)
   })
+  it('never shows "Invalid Date" when the request time is missing or broken', () => {
+    for (const bad of ['', 'not a date', '2026-13-45T99:00:00Z']) {
+      expect(heldUntil(bad)).toBe('24 hours from the request')
+    }
+  })
   it('asks the database to release holds older than the limit, at most once a minute', async () => {
     rpc.mockResolvedValue({ data: 1, error: null })
     vi.setSystemTime(10 * 60_000)
