@@ -2,8 +2,9 @@ export const COMMISSION_RATE = 0.05
 
 const inr = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 0 })
 
-export function formatINR(n: number | null): string {
-  if (n === null) return 'Price on request'
+export function formatINR(n: number | null | undefined): string {
+  // A missing or broken amount (undefined, NaN, Infinity) reads as no price, never "₹NaN".
+  if (n === null || n === undefined || !Number.isFinite(n)) return 'Price on request'
   return `₹${inr.format(n)}`
 }
 
