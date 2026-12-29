@@ -1,10 +1,10 @@
 import Link from 'next/link'
 import { buttonClass } from '@/components/ui/Button'
-import { requireRole } from '@/lib/auth'
-import { formatINR } from '@/lib/format'
-import { ORDER_LABEL, type OrderStatus } from '@/lib/orders'
+import { requireRole } from '@/lib/accounts/auth'
+import { formatINR } from '@/lib/shared/format'
+import { ORDER_LABEL, type OrderStatus } from '@/lib/orders/orders'
 import { createClient } from '@/lib/supabase/server'
-import { RESERVATION_HOURS, heldUntil, releaseExpiredReservations } from '@/lib/reservations'
+import { RESERVATION_HOURS, heldUntil, releaseExpiredReservations } from '@/lib/orders/reservations'
 import { UnsaveButton } from './UnsaveButton'
 
 export const metadata = { title: 'My saved stones, enquiries and orders' }

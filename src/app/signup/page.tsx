@@ -1,7 +1,7 @@
 import Link from 'next/link'
 import { signUp } from '@/app/auth/actions'
-import { message } from '@/lib/messages'
-import { AuthCard } from '@/components/AuthCard'
+import { message } from '@/lib/accounts/messages'
+import { AuthCard } from '@/components/ui/AuthCard'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 

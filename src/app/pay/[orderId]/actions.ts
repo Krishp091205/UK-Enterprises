@@ -1,8 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { requireRole } from '@/lib/auth'
-import { isUuid } from '@/lib/format'
+import { requireRole } from '@/lib/accounts/auth'
+import { isUuid } from '@/lib/shared/format'
 import { startOnlinePaymentCore } from '@/lib/payments/online'
 import { razorpayConfig } from '@/lib/payments/razorpay'
 import { createAdminClient } from '@/lib/supabase/admin'

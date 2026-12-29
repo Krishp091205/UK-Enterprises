@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { asUser, service, userId } from './helpers'
-import { createOrderCore, markPayoutCore, releaseReservationCore } from '../../src/lib/admin'
+import { createOrderCore, markPayoutCore, releaseReservationCore } from '../../src/lib/admin/admin'
 
 async function stone(status = 'verified') {
   const seller = await asUser('seller')

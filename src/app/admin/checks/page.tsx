@@ -1,8 +1,8 @@
-import { requireRole } from '@/lib/auth'
-import { Placeholder } from '@/components/StoneCard'
-import { certLabName } from '@/lib/certificates'
-import { formatINR } from '@/lib/format'
-import { ownPaths, signCertificate, signPhotos } from '@/lib/stoneData'
+import { requireRole } from '@/lib/accounts/auth'
+import { Placeholder } from '@/components/catalogue/StoneCard'
+import { certLabName } from '@/lib/stones/certificates'
+import { formatINR } from '@/lib/shared/format'
+import { ownPaths, signCertificate, signPhotos } from '@/lib/stones/stoneData'
 import { createClient } from '@/lib/supabase/server'
 import { CheckControls } from '../AdminControls'
 

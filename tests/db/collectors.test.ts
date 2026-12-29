@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { asUser, service } from './helpers'
 import {
   approveApplicationCore, rejectApplicationCore, submitApplicationCore, parseApplication,
-} from '../../src/lib/collectors'
+} from '../../src/lib/accounts/collectors'
 
 const form = (o: Record<string, string>) => (k: string) => o[k]
 const base = (email: string) => ({

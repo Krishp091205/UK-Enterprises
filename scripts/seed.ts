@@ -4,7 +4,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { readFileSync } from 'node:fs'
 import { deflateSync } from 'node:zlib'
-import { commission } from '../src/lib/format'
+import { commission } from '../src/lib/shared/format'
 
 const env: Record<string, string> = {}
 for (const line of readFileSync('.env.local', 'utf8').split(/\r?\n/)) {

@@ -1,16 +1,16 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { requireRole } from '@/lib/auth'
+import { requireRole } from '@/lib/accounts/auth'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
-import { siteUrl } from '@/lib/collectors'
+import { siteUrl } from '@/lib/accounts/collectors'
 import { closeLinksBeforeCancel } from '@/lib/payments/online'
 import { razorpayConfig } from '@/lib/payments/razorpay'
 import {
   approveSellerCore, cancelOrderCore, confirmPaymentCore, createOrderCore, createPrivateSupplierCore, markPayoutCore,
   rejectStoneCore, releaseReservationCore, replyEnquiryCore, verifyStoneCore,
-} from '@/lib/admin'
+} from '@/lib/admin/admin'
 
 type Result = { ok: true } | { error: string }
 const bad = { error: 'Invalid request.' } as const

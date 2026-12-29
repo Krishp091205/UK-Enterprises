@@ -1,6 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { botBlock } from '@/lib/bots'
+import { botBlock } from '@/lib/security/bots'
 import { timedFetch } from '@/lib/supabase/timedFetch'
 
 // Next.js 16 renamed middleware to proxy. Refreshes the Supabase session cookie.

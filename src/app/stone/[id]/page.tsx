@@ -1,16 +1,16 @@
 import Link from 'next/link'
 import { cache } from 'react'
 import { notFound } from 'next/navigation'
-import { Placeholder, natureLabel } from '@/components/StoneCard'
+import { Placeholder, natureLabel } from '@/components/catalogue/StoneCard'
 import { buttonClass } from '@/components/ui/Button'
-import { formatINR, isUuid } from '@/lib/format'
-import { shownPhotos } from '@/lib/photos'
+import { formatINR, isUuid } from '@/lib/shared/format'
+import { shownPhotos } from '@/lib/stones/photos'
 import { createClient } from '@/lib/supabase/server'
-import { getProfile } from '@/lib/auth'
-import { RESERVATION_HOURS, releaseExpiredReservations } from '@/lib/reservations'
+import { getProfile } from '@/lib/accounts/auth'
+import { RESERVATION_HOURS, releaseExpiredReservations } from '@/lib/orders/reservations'
 import { BuyerActions } from './BuyerActions'
-import { certificateOf, signCertificate, signPhotos } from '@/lib/stoneData'
-import { canSeeCertificate, certBadge, certLabName } from '@/lib/certificates'
+import { certificateOf, signCertificate, signPhotos } from '@/lib/stones/stoneData'
+import { canSeeCertificate, certBadge, certLabName } from '@/lib/stones/certificates'
 
 export const instant = false
 

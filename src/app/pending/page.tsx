@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { homeFor, loadProfile } from '@/lib/auth'
+import { homeFor, loadProfile } from '@/lib/accounts/auth'
 
 export const metadata = { title: 'Awaiting approval' }
 

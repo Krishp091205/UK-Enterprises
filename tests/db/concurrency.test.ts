@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { asUser, service, userId } from './helpers'
-import { confirmPaymentCore, createOrderCore, markPayoutCore } from '../../src/lib/admin'
+import { confirmPaymentCore, createOrderCore, markPayoutCore } from '../../src/lib/admin/admin'
 
 // Many people pressing at the same moment, as on a busy day or a double click.
 async function stone() {

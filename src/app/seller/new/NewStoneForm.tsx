@@ -6,9 +6,9 @@ import { createStone, updateStone } from '../actions'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { createClient } from '@/lib/supabase/client'
-import { CATEGORIES, CLARITY_GRADES, NATURES } from '@/lib/stones'
-import { CERT_LABS, CERT_LAB_NAMES, parseCertDetails } from '@/lib/certificates'
-import { MAX_CERT_BYTES, MAX_PHOTOS, MAX_PHOTO_BYTES, PHOTO_TYPES, type NewStone } from '@/lib/sellerStone'
+import { CATEGORIES, CLARITY_GRADES, NATURES } from '@/lib/stones/stones'
+import { CERT_LABS, CERT_LAB_NAMES, parseCertDetails } from '@/lib/stones/certificates'
+import { MAX_CERT_BYTES, MAX_PHOTOS, MAX_PHOTO_BYTES, PHOTO_TYPES, type NewStone } from '@/lib/stones/sellerStone'
 
 const select = 'rounded-sm border border-line bg-vault px-3 py-2.5 text-ivory focus:border-gold'
 const catLabel: Record<string, string> = { diamond: 'Diamond', gem: 'Gemstone', pearl: 'Pearl', artificial: 'Artificial' }

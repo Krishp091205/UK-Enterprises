@@ -1,13 +1,13 @@
 import Link from 'next/link'
-import { Filters } from '@/components/Filters'
-import { StoneCard } from '@/components/StoneCard'
-import { Pager, pageNumber } from '@/components/Pager'
+import { Filters } from '@/components/catalogue/Filters'
+import { StoneCard } from '@/components/catalogue/StoneCard'
+import { Pager, pageNumber } from '@/components/ui/Pager'
 import { buttonClass } from '@/components/ui/Button'
 import { createClient } from '@/lib/supabase/server'
-import { parseFilters } from '@/lib/stones'
-import { applyFilters } from '@/lib/catalogueQuery'
-import { releaseExpiredReservations } from '@/lib/reservations'
-import { CARD_COLUMNS, signPhotos, type StoneCard as Stone } from '@/lib/stoneData'
+import { parseFilters } from '@/lib/stones/stones'
+import { applyFilters } from '@/lib/stones/catalogueQuery'
+import { releaseExpiredReservations } from '@/lib/orders/reservations'
+import { CARD_COLUMNS, signPhotos, type StoneCard as Stone } from '@/lib/stones/stoneData'
 
 export const metadata = { title: 'Catalogue' }
 

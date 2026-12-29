@@ -1,11 +1,11 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { requireRole } from '@/lib/auth'
+import { requireRole } from '@/lib/accounts/auth'
 import { createClient } from '@/lib/supabase/server'
-import { releaseExpiredReservations } from '@/lib/reservations'
-import { isUuid } from '@/lib/format'
-import { saveStoneCore } from '@/lib/savedStones'
+import { releaseExpiredReservations } from '@/lib/orders/reservations'
+import { isUuid } from '@/lib/shared/format'
+import { saveStoneCore } from '@/lib/stones/savedStones'
 
 type Result = { ok: true } | { error: string }
 

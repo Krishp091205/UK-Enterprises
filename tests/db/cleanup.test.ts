@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest'
 import { randomUUID } from 'node:crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { asUser, service, userId } from './helpers'
-import { findUserIdByEmail, submitApplicationCore } from '../../src/lib/collectors'
+import { findUserIdByEmail, submitApplicationCore } from '../../src/lib/accounts/collectors'
 
 // Migration 0012.
 let seller: SupabaseClient, buyer: SupabaseClient, sellerId: string

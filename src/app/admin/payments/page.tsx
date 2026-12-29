@@ -1,7 +1,7 @@
-import { Pager, pageNumber } from '@/components/Pager'
-import { requireRole } from '@/lib/auth'
-import { formatINR } from '@/lib/format'
-import { ORDER_LABEL, type OrderStatus } from '@/lib/orders'
+import { Pager, pageNumber } from '@/components/ui/Pager'
+import { requireRole } from '@/lib/accounts/auth'
+import { formatINR } from '@/lib/shared/format'
+import { ORDER_LABEL, type OrderStatus } from '@/lib/orders/orders'
 import { createClient } from '@/lib/supabase/server'
 import { AwaitingPaymentControls, PayoutButton } from '../AdminControls'
 

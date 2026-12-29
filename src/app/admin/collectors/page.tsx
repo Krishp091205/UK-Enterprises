@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
-import { requireRole } from '@/lib/auth'
-import { formatDateIST } from '@/lib/format'
+import { requireRole } from '@/lib/accounts/auth'
+import { formatDateIST } from '@/lib/shared/format'
 import { createClient } from '@/lib/supabase/server'
 import { ReviewButtons } from './ReviewButtons'
 
