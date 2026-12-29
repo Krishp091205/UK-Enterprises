@@ -11,7 +11,7 @@ Where everything is, in plain words. Start with the first table, then open the s
 | How a stone looks in the catalogue | [`src/components/catalogue/StoneCard.tsx`](src/components/catalogue/StoneCard.tsx) |
 | The catalogue filters | [`src/components/catalogue/Filters.tsx`](src/components/catalogue/Filters.tsx) |
 | Colours and fonts | [`src/app/globals.css`](src/app/globals.css) and [`src/app/layout.tsx`](src/app/layout.tsx) |
-| The commission rate, or how rupees and dates are shown | [`src/lib/shared/format.ts`](src/lib/shared/format.ts) |
+| The commission rate, or how rupees and dates are shown | [`src/lib/shared/format.ts`](src/lib/shared/format.ts). The "5% of paid orders" note is typed separately in [`src/app/admin/payments/page.tsx`](src/app/admin/payments/page.tsx). |
 | How long a reservation lasts | [`src/lib/orders/reservations.ts`](src/lib/orders/reservations.ts) |
 | Stone categories, clarity grades and sort orders | [`src/lib/stones/stones.ts`](src/lib/stones/stones.ts) |
 | The certificate labs we accept | [`src/lib/stones/certificates.ts`](src/lib/stones/certificates.ts) (the database holds the same list) |
