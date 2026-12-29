@@ -108,7 +108,11 @@ export async function createPrivateSupplierCore(
   const n = (name ?? '').trim()
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) || e.length > 200) return fail('Enter a valid email address.')
   if (!n || n.length > 200) return fail('Enter the supplier name.')
-  if (await findUserIdByEmail(svc, e)) return fail('An account with this email already exists')
+  try {
+    if (await findUserIdByEmail(svc, e)) return fail('An account with this email already exists')
+  } catch {
+    return fail('Could not check this email. Try again in a moment.')
+  }
   const { data, error } = await svc.auth.admin.inviteUserByEmail(e, {
     data: { role: 'seller', full_name: n }, redirectTo,
   })

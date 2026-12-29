@@ -46,6 +46,14 @@ describe('webhook route', () => {
     expect((await POST(req(body, createHmac('sha256', 'whsec').update(body).digest('hex')))).status).toBe(200)
     expect(rpc).toHaveBeenCalledWith('record_online_payment', expect.objectContaining({ p_link_id: 'plink_1', p_payment_id: 'pay_1' }))
   })
+  it('refuses a request that says it is over 64 KB without reading it', async () => {
+    switchOn()
+    const r = req(body, 'x')
+    r.headers.set('content-length', '70000')
+    const read = vi.spyOn(r, 'text')
+    expect((await POST(r)).status).toBe(413)
+    expect(read).not.toHaveBeenCalled()
+  })
   it('refuses a body over 64 KB', async () => {
     switchOn()
     const big = 'x'.repeat(70_000)

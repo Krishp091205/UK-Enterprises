@@ -11,6 +11,7 @@ type Result = { ok: true } | { error: string }
 
 export async function sendEnquiry(stoneId: string, message: string): Promise<Result> {
   const profile = await requireRole('buyer')
+  if (!isUuid(stoneId)) return { error: 'Invalid request.' }
   // Actions can be called with any value, not only what the form sends.
   const text = typeof message === 'string' ? message.trim() : ''
   if (text.length < 1 || text.length > 1000) return { error: 'Write a message of 1 to 1000 characters.' }
@@ -28,6 +29,7 @@ export async function sendEnquiry(stoneId: string, message: string): Promise<Res
 
 export async function reserve(stoneId: string): Promise<Result> {
   await requireRole('buyer')
+  if (!isUuid(stoneId)) return { error: 'Invalid request.' }
   // force: a hold that ran out in the last minute must not block this buyer or count toward their 3
   await releaseExpiredReservations({ force: true })
   const supabase = await createClient()
@@ -47,7 +49,7 @@ export async function reserve(stoneId: string): Promise<Result> {
 /** Saves (save = true) or unsaves a stone in the buyer's own saved list. */
 export async function saveStone(stoneId: string, save: boolean): Promise<Result> {
   const profile = await requireRole('buyer')
-  if (typeof stoneId !== 'string' || !isUuid(stoneId) || typeof save !== 'boolean') return { error: 'Invalid request.' }
+  if (!isUuid(stoneId) || typeof save !== 'boolean') return { error: 'Invalid request.' }
   const r = await saveStoneCore(await createClient(), profile.id, stoneId, save)
   if ('ok' in r) {
     revalidatePath('/buyer')

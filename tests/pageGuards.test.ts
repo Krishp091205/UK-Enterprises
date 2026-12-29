@@ -32,3 +32,16 @@ describe('page guards', () => {
     expect(read).toBeGreaterThan(id)
   })
 })
+
+// Added 29 Dec: the built site logged a prerender error on every catalogue visit, because the clock was read before the
+// page was marked as per-visitor. Each page that releases expired holds must open its client (or check the role) first.
+describe('pages that release expired reservations', () => {
+  for (const f of ['catalogue/page.tsx', 'stone/[id]/page.tsx', 'buyer/page.tsx', 'admin/enquiries/page.tsx']) {
+    it(`${f} opens the per-visitor client first`, () => {
+      const src = readFileSync(`src/app/${f}`, 'utf8')
+      const first = src.search(/await (createClient|requireRole)\(/)
+      expect(first).toBeGreaterThan(-1)
+      expect(src.indexOf('await releaseExpiredReservations(')).toBeGreaterThan(first)
+    })
+  }
+})

@@ -5,8 +5,8 @@ import { createAdminClient } from '@/lib/supabase/admin'
 export const RESERVATION_HOURS = 24
 
 /** When a reservation made at createdAt stops holding the stone, in India time, e.g. "17 Dec, 9:40 am". */
-export function heldUntil(createdAt: string): string {
-  const start = new Date(createdAt).getTime()
+export function heldUntil(createdAt: string | null | undefined): string {
+  const start = new Date(createdAt ?? '').getTime()
   // A missing or broken time would print "Invalid Date"; say the plain rule instead.
   if (Number.isNaN(start)) return `${RESERVATION_HOURS} hours from the request`
   return new Date(start + RESERVATION_HOURS * 3600_000)
