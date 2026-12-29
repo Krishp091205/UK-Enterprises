@@ -1,7 +1,7 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { getProfile, homeFor } from '@/lib/auth'
+import { getProfile, homeFor } from '@/lib/accounts/auth'
 
 export async function finishSetup() {
   const profile = await getProfile()

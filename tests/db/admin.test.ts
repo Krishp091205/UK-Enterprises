@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { asUser, service, userId } from './helpers'
 import {
   cancelOrderCore, createOrderCore, createPrivateSupplierCore, markPayoutCore, releaseReservationCore, verifyStoneCore, rejectStoneCore, replyEnquiryCore,
-} from '../../src/lib/admin'
+} from '../../src/lib/admin/admin'
 
 async function setup(stoneStatus = 'verified') {
   const admin = await asUser('admin')

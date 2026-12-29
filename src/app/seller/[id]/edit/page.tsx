@@ -1,10 +1,10 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { NewStoneForm } from '../../new/NewStoneForm'
-import { requireRole } from '@/lib/auth'
+import { requireRole } from '@/lib/accounts/auth'
 import { createClient } from '@/lib/supabase/server'
-import { isUuid } from '@/lib/format'
-import type { NewStone } from '@/lib/sellerStone'
+import { isUuid } from '@/lib/shared/format'
+import type { NewStone } from '@/lib/stones/sellerStone'
 
 export const metadata = { title: 'Edit listing' }
 

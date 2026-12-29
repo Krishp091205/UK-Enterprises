@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { requireRole } from '@/lib/auth'
+import { requireRole } from '@/lib/accounts/auth'
 import { AdminNav } from './AdminNav'
 
 async function Guard({ children }: { children: React.ReactNode }) {

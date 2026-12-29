@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/Button'
-import { formatINR } from '@/lib/format'
+import { formatINR } from '@/lib/shared/format'
 import { payDemo, type PayMethod } from './actions'
 
 const TABS: { id: PayMethod; label: string }[] = [

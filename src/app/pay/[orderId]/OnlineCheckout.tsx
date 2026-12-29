@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import { Button } from '@/components/ui/Button'
-import { formatINR } from '@/lib/format'
+import { formatINR } from '@/lib/shared/format'
 import { startOnlinePayment } from './actions'
 
 // Sends the buyer to the payment provider's own page. Card and bank details are typed there, never on this site.

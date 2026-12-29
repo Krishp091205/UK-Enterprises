@@ -2,10 +2,10 @@
 
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { getProfile, homeFor } from '@/lib/auth'
-import { loginAllowed, signupAllowed } from '@/lib/loginLimit'
-import { DEMO_ACCOUNTS, demoEnabled, type DemoKey } from '@/lib/demo'
-import { loginErrorKey, signupErrorKey, type MessageKey } from '@/lib/messages'
+import { getProfile, homeFor } from '@/lib/accounts/auth'
+import { loginAllowed, signupAllowed } from '@/lib/security/loginLimit'
+import { DEMO_ACCOUNTS, demoEnabled, type DemoKey } from '@/lib/accounts/demo'
+import { loginErrorKey, signupErrorKey, type MessageKey } from '@/lib/accounts/messages'
 
 const back = (path: string, error: MessageKey) => redirect(`${path}?error=${error}`)
 const str = (f: FormData, k: string) => String(f.get(k) ?? '').trim()

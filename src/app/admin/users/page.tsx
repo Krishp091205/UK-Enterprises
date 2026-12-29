@@ -1,5 +1,5 @@
-import { Pager, pageNumber } from '@/components/Pager'
-import { requireRole } from '@/lib/auth'
+import { Pager, pageNumber } from '@/components/ui/Pager'
+import { requireRole } from '@/lib/accounts/auth'
 import { createClient } from '@/lib/supabase/server'
 import { SellerButtons, SupplierForm } from '../AdminControls'
 

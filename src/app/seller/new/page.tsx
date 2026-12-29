@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { NewStoneForm } from './NewStoneForm'
-import { requireRole } from '@/lib/auth'
+import { requireRole } from '@/lib/accounts/auth'
 
 export const metadata = { title: 'New listing' }
 

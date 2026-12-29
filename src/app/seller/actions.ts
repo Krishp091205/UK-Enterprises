@@ -1,10 +1,10 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { requireRole } from '@/lib/auth'
-import { parseNewStone, type NewStone } from '@/lib/sellerStone'
+import { requireRole } from '@/lib/accounts/auth'
+import { parseNewStone, type NewStone } from '@/lib/stones/sellerStone'
 import { createClient } from '@/lib/supabase/server'
-import { looksLikePdf } from '@/lib/certificates'
+import { looksLikePdf } from '@/lib/stones/certificates'
 
 const UUID = /^[0-9a-f-]{36}$/i
 const EDITABLE = ['pending_check', 'rejected']

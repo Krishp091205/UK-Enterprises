@@ -1,8 +1,8 @@
-import { Pager, pageNumber } from '@/components/Pager'
-import { requireRole } from '@/lib/auth'
-import { formatDateIST, formatINR } from '@/lib/format'
+import { Pager, pageNumber } from '@/components/ui/Pager'
+import { requireRole } from '@/lib/accounts/auth'
+import { formatDateIST, formatINR } from '@/lib/shared/format'
 import { createClient } from '@/lib/supabase/server'
-import { heldUntil, releaseExpiredReservations } from '@/lib/reservations'
+import { heldUntil, releaseExpiredReservations } from '@/lib/orders/reservations'
 import { EnquiryControls, ReleaseButton } from '../AdminControls'
 
 export const metadata = { title: 'Admin · Enquiries' }
