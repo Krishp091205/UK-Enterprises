@@ -28,12 +28,18 @@ describe('approving a seller', () => {
 })
 
 describe('checking a stone', () => {
-  const stones = () => memoryDb({ stones: [{ id: 'a', status: 'pending_check' }, { id: 'b', status: 'sold' }] })
+  const stones = () => memoryDb({ stones: [{ id: 'a', status: 'pending_check', revision: 1 }, { id: 'b', status: 'sold', revision: 1 }] })
+  it('does not verify a stone the seller changed after the admin opened it', async () => {
+    const { db, tables } = stones()
+    tables.stones[0].revision = 2
+    expect(await verifyStoneCore(db, 'a', 'open', null, 1)).toHaveProperty('error')
+    expect(tables.stones[0].status).toBe('pending_check')
+  })
   it('verifies a waiting stone with its tier and note, and never a sold one', async () => {
     const { db, tables } = stones()
-    expect(await verifyStoneCore(db, 'a', 'collector', ' fine ')).toEqual({ ok: true })
+    expect(await verifyStoneCore(db, 'a', 'collector', ' fine ', 1)).toEqual({ ok: true })
     expect(tables.stones[0]).toMatchObject({ status: 'verified', tier: 'collector', check_note: 'fine' })
-    expect(await verifyStoneCore(db, 'b', 'open', null)).toHaveProperty('error')
+    expect(await verifyStoneCore(db, 'b', 'open', null, 1)).toHaveProperty('error')
     expect(tables.stones[1].status).toBe('sold')
   })
   it('rejects only with a note, and the stone ends up rejected', async () => {

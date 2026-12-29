@@ -14,11 +14,15 @@ const ID = '11111111-1111-4111-8111-111111111111'
 
 describe('admin checks before the database', () => {
   it('verify refuses an id that is not a uuid', async () => {
-    expect(await verifyStone('nope', 'open', '')).toEqual({ error: 'Invalid request.' })
+    expect(await verifyStone('nope', 'open', '', 1)).toEqual({ error: 'Invalid request.' })
+    expect(used).not.toHaveBeenCalled()
+  })
+  it('verify refuses a call that does not say which version was checked', async () => {
+    for (const r of [undefined, null, '1', 1.5, Number.NaN]) expect(await verifyStone(ID, 'open', '', r as never)).toEqual({ error: 'Invalid request.' })
     expect(used).not.toHaveBeenCalled()
   })
   it('verify takes only the open or collector tier', async () => {
-    for (const tier of ['private', 'admin', '', 'OPEN']) expect(await verifyStoneCore(db as never, ID, tier, null)).toEqual({ error: 'Choose a tier.' })
+    for (const tier of ['private', 'admin', '', 'OPEN']) expect(await verifyStoneCore(db as never, ID, tier, null, 1)).toEqual({ error: 'Choose a tier.' })
     expect(used).not.toHaveBeenCalled()
   })
   it('an order amount over 1,000,000,000,000 rupees is refused', async () => {

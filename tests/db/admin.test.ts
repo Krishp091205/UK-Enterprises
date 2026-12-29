@@ -86,11 +86,11 @@ describe('releaseReservation', () => {
 describe('stone checks and replies', () => {
   it('verifies with a tier, rejects only with a note, and replies', async () => {
     const { admin, buyer, stoneId, enqId } = await setup('pending_check')
-    expect(await verifyStoneCore(buyer, stoneId, 'collector', null)).toHaveProperty('error')
+    expect(await verifyStoneCore(buyer, stoneId, 'collector', null, 1)).toHaveProperty('error')
     expect(await stoneStatus(stoneId)).toBe('pending_check')
     expect(await rejectStoneCore(admin, stoneId, '  ')).toHaveProperty('error')
-    expect(await verifyStoneCore(admin, stoneId, 'gold', null)).toHaveProperty('error')
-    expect(await verifyStoneCore(admin, stoneId, 'collector', 'ok')).toEqual({ ok: true })
+    expect(await verifyStoneCore(admin, stoneId, 'gold', null, 1)).toHaveProperty('error')
+    expect(await verifyStoneCore(admin, stoneId, 'collector', 'ok', 1)).toEqual({ ok: true })
     const { data } = await service().from('stones').select('status,tier,check_note').eq('id', stoneId).single()
     expect(data).toEqual({ status: 'verified', tier: 'collector', check_note: 'ok' })
     expect(await replyEnquiryCore(admin, enqId, 'Available.')).toEqual({ ok: true })

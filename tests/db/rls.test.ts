@@ -255,10 +255,10 @@ describe('review fixes', () => {
       .insert({ seller_id: u.user!.id, title: 'private', tier: 'open', status: 'verified', category: 'gem', nature: 'natural', carat: 1 })
       .select('id').single()
     expect(pe).toBeNull()
-    const priv = await buyer.from('stones').select('id, seller_label').eq('id', ps!.id).single()
+    const priv = await buyer.from('listed_stones').select('id, seller_label').eq('id', ps!.id).single()
     expect(priv.error).toBeNull()
     expect(priv.data!.seller_label).toBe('UK Enterprises Collection')
-    const open = await buyer.from('stones').select('id, seller_label').eq('id', ids.open).single()
+    const open = await buyer.from('listed_stones').select('id, seller_label').eq('id', ids.open).single()
     expect(open.data!.seller_label).toBe('Verified seller')
   })
 

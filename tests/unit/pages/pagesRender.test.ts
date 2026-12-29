@@ -18,7 +18,7 @@ vi.mock('@/lib/payments/razorpay', async (orig) => ({ ...(await orig<typeof impo
 const signed: string[] = []
 vi.mock('@/lib/stones/stoneData', async (orig) => ({
   ...(await orig<typeof import('@/lib/stones/stoneData')>()),
-  signPhotos: async (ps: string[]) => { signed.push(...ps); return new Map(ps.map((p) => [p, `https://files.test/${p}`])) },
+  signPhotos: async (ps: string[]) => { signed.push(...ps); return new Map(ps.filter((p) => !p.includes('gone')).map((p) => [p, `https://files.test/${p}`])) },
   signCertificate: async () => null, certificateOf: async () => null,
 }))
 
@@ -177,5 +177,15 @@ describe('admin pages', () => {
     m = memoryDb({ stones: [stone({ id: '1', seller_id: 's1', status: 'pending_check', photos: ['s1/ok.jpg', 's2/theirs.jpg'] })] })
     await checks()
     expect(signed).toEqual(['s1/ok.jpg'])
+  })
+  it('stone checks: the admin sees every photo buyers would see, and is told when one cannot be opened', async () => {
+    const photos = [1, 2, 3, 4, 5, 6].map((n) => `s1/${n}.jpg`)
+    const row = (ps: string[]) => memoryDb({ stones: [stone({ id: '1', seller_id: 's1', status: 'pending_check', revision: 1, photos: ps })] })
+    m = row(photos)
+    const all = await checks()
+    for (const p of photos) expect(all).toContain(`https://files.test/${p}`)
+    expect(all).not.toContain('could not be opened')
+    m = row(['s1/1.jpg', 's1/gone.jpg'])
+    expect(await checks()).toContain('1 of 2 photos could not be opened')
   })
 })

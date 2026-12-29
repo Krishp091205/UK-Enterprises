@@ -2,14 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { cancelOrderCore, confirmPaymentCore, createOrderCore, rejectStoneCore, verifyStoneCore } from '@/lib/admin/admin'
 
 const ID = '11111111-1111-4111-8111-111111111111'
-const checkedDb = {
-  from: () => ({ update: () => ({ eq: () => ({ eq: () => ({ select: async () => ({ data: [], error: null }) }) }) }) }),
-}
+const noRows = { eq: () => noRows, select: async () => ({ data: [], error: null }) }
+const checkedDb = { from: () => ({ update: () => noRows }) }
 const rpcDb = (message: string) => ({ rpc: async () => ({ data: null, error: { message, code: 'P0001' } }) })
 
 describe('two admins at once', () => {
-  it('verify after the other admin checked the stone says it is not waiting', async () => {
-    expect(await verifyStoneCore(checkedDb as never, ID, 'open', null)).toEqual({ error: 'This stone is not waiting for a check.' })
+  it('verify after the other admin checked the stone asks for a reload', async () => {
+    expect(await verifyStoneCore(checkedDb as never, ID, 'open', null, 1)).toEqual({ error: expect.stringContaining('Reload the page') })
   })
   it('reject after the other admin checked the stone says it is not waiting', async () => {
     const r = await rejectStoneCore(checkedDb as never, ID, 'cloudy')

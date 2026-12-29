@@ -16,14 +16,16 @@ export async function approveSellerCore(db: SupabaseClient, id: string, approve 
   return data?.length ? { ok: true } : fail('This seller is not pending.')
 }
 
-export async function verifyStoneCore(db: SupabaseClient, id: string, tier: string, note: string | null): Promise<Result> {
+/** revision: the version of the listing the admin was shown. A seller's edit since then raises it (migration 0027),
+ *  so an unseen change is never verified. */
+export async function verifyStoneCore(db: SupabaseClient, id: string, tier: string, note: string | null, revision: number): Promise<Result> {
   if (tier !== 'open' && tier !== 'collector') return fail('Choose a tier.')
   const n = (note ?? '').trim()
   if (n.length > NOTE_LIMIT) return fail(`Note is too long (max ${NOTE_LIMIT} characters).`)
   const { data, error } = await db.from('stones')
-    .update({ status: 'verified', tier, check_note: n || null }).eq('id', id).eq('status', 'pending_check').select('id')
+    .update({ status: 'verified', tier, check_note: n || null }).eq('id', id).eq('status', 'pending_check').eq('revision', revision).select('id')
   if (error) return fail('Could not verify the stone.')
-  return data?.length ? { ok: true } : fail('This stone is not waiting for a check.')
+  return data?.length ? { ok: true } : fail('This stone was changed or already checked since you opened it. Reload the page and look again.')
 }
 
 export async function rejectStoneCore(db: SupabaseClient, id: string, note: string): Promise<Result> {
