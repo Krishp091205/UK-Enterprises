@@ -10,7 +10,7 @@ vi.mock('@/lib/auth', async (orig) => ({ ...(await orig<typeof import('@/lib/aut
 vi.mock('@/lib/loginLimit', () => ({ loginAllowed: async () => allowed, signupAllowed: async () => allowed, applyAllowed: async () => allowed }))
 const submitCore = vi.fn(async () => ({ ok: true }))
 vi.mock('@/lib/collectors', async (orig) => ({ ...(await orig<typeof import('@/lib/collectors')>()), submitApplicationCore: submitCore }))
-const { signIn, signUp } = await import('@/app/auth/actions')
+const { signIn, signInDemo, signUp } = await import('@/app/auth/actions')
 const { submitApplication } = await import('@/app/apply/actions')
 
 const form = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f }
@@ -48,5 +48,31 @@ describe('seller application', () => {
   it('a person filling the form is stored', async () => {
     expect(await submitApplication(form(good))).toEqual({ ok: true })
     expect(submitCore).toHaveBeenCalledTimes(1)
+  })
+})
+
+// Added 29 Dec after the break-and-recheck.
+describe('sign-up, demo and application checks, 29 Dec', () => {
+  const good = { email: 'a@x.co', password: 'longenough', full_name: 'A' }
+  it('a password over 72 characters or a business name over 200 is refused before any account is made', async () => {
+    await expect(signUp(form({ ...good, password: 'x'.repeat(73) }))).rejects.toThrow('error=password_length')
+    await expect(signUp(form({ ...good, business_name: 'x'.repeat(201) }))).rejects.toThrow('error=bad_business')
+    expect(auth.signUp).not.toHaveBeenCalled()
+  })
+  it('too many sign-ups from one connection are stopped', async () => {
+    allowed = false
+    await expect(signUp(form(good))).rejects.toThrow('error=too_many')
+    expect(auth.signUp).not.toHaveBeenCalled()
+  })
+  it('the demo accounts cannot be used while demo mode is off', async () => {
+    vi.stubEnv('NEXT_PUBLIC_DEMO_MODE', 'false')
+    await expect(signInDemo(form({ account: 'admin' }))).rejects.toThrow('error=demo_off')
+    expect(auth.signInWithPassword).not.toHaveBeenCalled()
+    vi.unstubAllEnvs()
+  })
+  it('too many applications from one connection are stopped', async () => {
+    allowed = false
+    expect(await submitApplication(form({ full_name: 'A', email: 'a@x.co', phone: '99' }))).toEqual({ error: expect.stringMatching(/Too many applications/) })
+    expect(submitCore).not.toHaveBeenCalled()
   })
 })

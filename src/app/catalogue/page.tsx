@@ -22,8 +22,9 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
   const f = parseFilters(params)
   const page = pageNumber(params.get('page'))
 
-  await releaseExpiredReservations()
+  // The client comes first: it marks the page as per-visitor, and the release reads the clock, which prerendering refuses.
   const supabase = await createClient() // listed_stones decides which tiers are visible (migration 0020)
+  await releaseExpiredReservations()
   let q = supabase.from('listed_stones').select(CARD_COLUMNS, { count: 'exact' }).in('status', ['verified', 'reserved'])
   q = applyFilters(q, f)
   q =
@@ -59,7 +60,7 @@ export default async function CataloguePage({ searchParams }: PageProps<'/catalo
         </p>
       </header>
       <Filters filters={f} />
-      <p className="mt-8 mb-5 text-sm text-stone">{total} {total === 1 ? 'stone' : 'stones'}</p>
+      <p className="mt-8 mb-5 text-sm text-stone">{!error && `${total} ${total === 1 ? 'stone' : 'stones'}`}</p>
       {error ? (
         <p role="alert" className="border border-ruby p-6 text-ruby">The catalogue could not be loaded. Try again in a moment.</p>
       ) : stones.length === 0 ? (
