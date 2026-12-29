@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { Placeholder, natureLabel } from '@/components/StoneCard'
 import { buttonClass } from '@/components/ui/Button'
 import { formatINR, isUuid } from '@/lib/format'
+import { shownPhotos } from '@/lib/photos'
 import { createClient } from '@/lib/supabase/server'
 import { getProfile } from '@/lib/auth'
 import { RESERVATION_HOURS, releaseExpiredReservations } from '@/lib/reservations'
@@ -43,7 +44,7 @@ export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
   const { data: { user } } = await supabase.auth.getUser()
   const profile = user ? await getProfile() : null
   const photos = (stone.photos as string[] | null) ?? []
-  const urls = await signPhotos(photos)
+  const shown = shownPhotos(photos, await signPhotos(photos))
   let certUrl: string | null = null
   let certNumber: string | null = null
   const hasCert = stone.has_certificate === true
@@ -80,15 +81,13 @@ export default async function StonePage({ params }: PageProps<'/stone/[id]'>) {
       <Link href="/catalogue" className="text-sm text-stone hover:text-gold-bright">Back to catalogue</Link>
       <div className="mt-6 grid gap-12 lg:grid-cols-[1.1fr_1fr]">
         <div className="flex flex-col gap-4">
-          {photos.length === 0 ? (
+          {shown.length === 0 ? (
             <Placeholder className="aspect-[4/5] border border-line" />
           ) : (
-            photos.map((p, i) =>
-              urls.get(p) ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img key={p} src={urls.get(p)} alt={`${stone.title}, photo ${i + 1}`} className="w-full border border-line object-cover" />
-              ) : null,
-            )
+            shown.map(({ path, url }, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={path} src={url} alt={`${stone.title}, photo ${i + 1}`} className="w-full border border-line object-cover" />
+            ))
           )}
         </div>
         <div className="lg:sticky lg:top-8 lg:self-start">
