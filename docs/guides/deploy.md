@@ -1,6 +1,6 @@
 # Deploy to Vercel
 
-1. Create a hosted Supabase project, then `npx supabase link` and `npx supabase db push` to apply the migrations.
+1. Create a hosted Supabase project, then `npx supabase link` and `npx supabase db push` to apply the migrations. On a site that is already live, run new migrations before the new code goes out: the stone checks page needs 0027.
 2. Import the repo in Vercel and set the environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `NEXT_PUBLIC_SITE_URL` (your deployed URL) and `NEXT_PUBLIC_DEMO_MODE`.
 3. In Supabase Auth settings set the Site URL to your deployed URL and add `<site>/set-password` to the redirect URLs (collector invites and password resets land there).
 4. In Supabase Auth settings, keep email confirmation on, set the minimum password length to 8 (the sign-up form asks for 8) and turn on leaked-password protection.

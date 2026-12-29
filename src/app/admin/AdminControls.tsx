@@ -70,7 +70,7 @@ export function SupplierForm() {
   )
 }
 
-export function CheckControls({ id }: { id: string }) {
+export function CheckControls({ id, revision }: { id: string; revision: number }) {
   const { run, pending, msg } = useRun()
   const [tier, setTier] = useState<'open' | 'collector'>('open')
   const [note, setNote] = useState('')
@@ -86,7 +86,7 @@ export function CheckControls({ id }: { id: string }) {
         <textarea className={field} rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} />
       </label>
       <div className="flex gap-2">
-        <Button disabled={pending} onClick={() => run(() => verifyStone(id, tier, note))}>Verify</Button>
+        <Button disabled={pending} onClick={() => run(() => verifyStone(id, tier, note, revision))}>Verify</Button>
         <Button variant="outline" disabled={pending} onClick={() => run(() => rejectStone(id, note))}>Reject</Button>
       </div>
       {msg}

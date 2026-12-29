@@ -18,7 +18,7 @@ beforeEach(() => { used.mockClear(); seller.mockClear() })
 
 describe('admin actions with a bad id', () => {
   const actions: [string, (id: never) => Promise<unknown>][] = [
-    ['approveSeller', (id) => a.approveSeller(id)], ['verifyStone', (id) => a.verifyStone(id, 'open', '')],
+    ['approveSeller', (id) => a.approveSeller(id)], ['verifyStone', (id) => a.verifyStone(id, 'open', '', 1)],
     ['rejectStone', (id) => a.rejectStone(id, 'cloudy')], ['replyEnquiry', (id) => a.replyEnquiry(id, 'Hi')],
     ['createOrder', (id) => a.createOrder(id, 5000)], ['releaseReservation', (id) => a.releaseReservation(id)],
     ['markPayout', (id) => a.markPayout(id)], ['cancelOrder', (id) => a.cancelOrder(id)], ['confirmPayment', (id) => a.confirmPayment(id, 'UTR1')],

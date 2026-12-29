@@ -13,7 +13,7 @@ export const instant = false
 type S = {
   id: string; seller_id: string; title: string; category: string; nature: string; carat: number
   clarity: string | null; colour: string | null; cut: string | null; price_inr: number | null
-  photos: string[] | null; certificate_path: string | null; cert_lab: string | null; cert_number: string | null
+  photos: string[] | null; certificate_path: string | null; cert_lab: string | null; cert_number: string | null; revision: number
 }
 
 // Each stone signs several file links, so the queue is shown oldest first in batches.
@@ -23,11 +23,11 @@ export default async function ChecksPage() {
   await requireRole('admin')
   const supabase = await createClient()
   const { data, error, count } = await supabase.from('stones')
-    .select('id,seller_id,title,category,nature,carat,clarity,colour,cut,price_inr,photos,certificate_path,cert_lab,cert_number', { count: 'exact' })
+    .select('id,seller_id,title,category,nature,carat,clarity,colour,cut,price_inr,photos,certificate_path,cert_lab,cert_number,revision', { count: 'exact' })
     .eq('status', 'pending_check').order('created_at').limit(CHECKS_SHOWN)
   if (error) throw error
   const stones = ((data ?? []) as S[]).map((s) => ({ ...s, photos: ownPaths(s.photos, s.seller_id) }))
-  const urls = await signPhotos(stones.flatMap((s) => s.photos.slice(0, 3)), 300)
+  const urls = await signPhotos(stones.flatMap((s) => s.photos), 300)
   const certs = new Map<string, string>()
   await Promise.all(stones.map(async (s) => {
     if (!s.certificate_path || !s.certificate_path.startsWith(`${s.seller_id}/`) || s.certificate_path.includes('..')) return
@@ -52,15 +52,18 @@ export default async function ChecksPage() {
             <li key={s.id} className="grid gap-6 border border-line bg-vault p-5 lg:grid-cols-[1fr_1fr_18rem]">
               <div>
                 <h2 className="font-display text-2xl font-semibold">{s.title}</h2>
-                <div className="mt-3 flex gap-2">
+                <div className="mt-3 flex flex-wrap gap-2">
                   {s.photos.length === 0 && <Placeholder className="h-24 w-20" />}
-                  {s.photos.slice(0, 3).map((p) => urls.get(p) ? (
+                  {s.photos.map((p) => urls.get(p) ? (
                     <a key={p} href={urls.get(p)} target="_blank" rel="noreferrer" className="block h-24 w-20 overflow-hidden border border-line">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={urls.get(p)} alt={`${s.title} photo`} className="h-full w-full object-cover" />
                     </a>
                   ) : null)}
                 </div>
+                {s.photos.some((p) => !urls.get(p)) && (
+                  <p className="mt-3 text-sm text-ruby">{s.photos.filter((p) => !urls.get(p)).length} of {s.photos.length} photos could not be opened. Do not verify until every photo shows.</p>
+                )}
                 {certs.get(s.id)
                   ? <a href={certs.get(s.id)} target="_blank" rel="noreferrer" className="mt-4 inline-block text-sm text-gold-bright underline underline-offset-4">Open certificate</a>
                   : <p className="mt-4 text-sm text-ruby">No certificate on file.</p>}
@@ -68,7 +71,7 @@ export default async function ChecksPage() {
               <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5 text-sm self-start">
                 {spec(s).map(([k, v]) => (<div key={k} className="contents"><dt className="text-stone">{k}</dt><dd className={k === 'Report number' ? '' : 'capitalize'}>{v}</dd></div>))}
               </dl>
-              <CheckControls id={s.id} />
+              <CheckControls key={`${s.id}-${s.revision}`} id={s.id} revision={s.revision} />
             </li>
           ))}
         </ul>

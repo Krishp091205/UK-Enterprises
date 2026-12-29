@@ -26,12 +26,12 @@ export default async function EnquiriesPage({ searchParams }: PageProps<'/admin/
   const supabase = await createClient()
   const loads = await Promise.all([
     supabase.from('enquiries')
-      .select('id,kind,message,admin_reply,status,created_at,buyer:profiles(full_name,business_name),stone:stones(id,title,price_inr,status)', { count: 'exact' })
+      .select('id,kind,message,admin_reply,status,created_at,buyer:profiles!enquiries_buyer_id_fkey(full_name,business_name),stone:stones!enquiries_stone_id_fkey(id,title,price_inr,status)', { count: 'exact' })
       .in('status', ['open', 'replied']).order('created_at', { ascending: false }).order('id')
       .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
     supabase.from('stones').select('id,title').eq('status', 'reserved').order('title'),
-    supabase.from('orders').select('stone_id,buyer:profiles(full_name,business_name)').neq('status', 'paid_out'),
-    supabase.from('enquiries').select('stone_id,buyer:profiles(full_name,business_name)').eq('kind', 'reservation').in('status', ['open', 'replied']),
+    supabase.from('orders').select('stone_id,buyer:profiles!orders_buyer_id_fkey(full_name,business_name)').neq('status', 'paid_out'),
+    supabase.from('enquiries').select('stone_id,buyer:profiles!enquiries_buyer_id_fkey(full_name,business_name)').eq('kind', 'reservation').in('status', ['open', 'replied']),
   ])
   // PGRST103 on the list: the page is past the last enquiry; show it as empty.
   const failed = loads.find((r, i) => r.error && !(i === 0 && r.error.code === 'PGRST103'))

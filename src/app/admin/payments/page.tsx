@@ -28,7 +28,8 @@ export default async function PaymentsPage({ searchParams }: PageProps<'/admin/p
   const [list, sum] = await Promise.all([
     supabase
       .from('orders')
-      .select('id,amount_inr,commission_inr,status,payment_ref,stone:stones(title,seller:profiles(seller_kind)),buyer:profiles(full_name,business_name)', { count: 'exact' })
+      // Each link names its foreign key: saved_stones (0022) is a second path from stones to profiles, and without the name the page fails.
+      .select('id,amount_inr,commission_inr,status,payment_ref,stone:stones!orders_stone_id_fkey(title,seller:profiles!stones_seller_id_fkey(seller_kind)),buyer:profiles!orders_buyer_id_fkey(full_name,business_name)', { count: 'exact' })
       .order('created_at', { ascending: false }).order('id')
       .range((page - 1) * PAGE_SIZE, page * PAGE_SIZE - 1),
     supabase.rpc('payments_summary').single(),

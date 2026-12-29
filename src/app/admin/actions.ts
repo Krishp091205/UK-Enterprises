@@ -37,10 +37,10 @@ export async function createPrivateSupplier(email: string, name: string): Promis
   return r
 }
 
-export async function verifyStone(id: string, tier: string, note: string): Promise<Result> {
+export async function verifyStone(id: string, tier: string, note: string, revision: number): Promise<Result> {
   await requireRole('admin')
-  if (!isId(id) || typeof tier !== 'string') return bad
-  return run(['/admin/checks', '/catalogue'], (db) => verifyStoneCore(db, id, tier, typeof note === 'string' ? note : null))
+  if (!isId(id) || typeof tier !== 'string' || !Number.isInteger(revision)) return bad
+  return run(['/admin/checks', '/catalogue'], (db) => verifyStoneCore(db, id, tier, typeof note === 'string' ? note : null, revision))
 }
 
 export async function rejectStone(id: string, note: string): Promise<Result> {
