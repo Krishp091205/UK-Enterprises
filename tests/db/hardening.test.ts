@@ -86,3 +86,28 @@ describe('files behind a listing', () => {
     expect((await seller.storage.from('certificates').upload(cert, new Blob(['%PDF-1.4']), { contentType: 'application/pdf' })).error).not.toBeNull()
   })
 })
+
+// Migration 0028 (attack round, 30 Dec): collector_applications gives out only the rights its uses need.
+describe('collector application table rights', () => {
+  const appRow = () => ({
+    full_name: 'Grant Test', email: `grant-${crypto.randomUUID()}@test.local`,
+    phone: '1', business_name: 'x', city: 'x',
+  })
+
+  it('a visitor (anon) may insert an application but not read, change or delete any', async () => {
+    const anon = await asUser('anon')
+    expect((await anon.from('collector_applications').insert(appRow())).error).toBeNull()
+    const sel = await anon.from('collector_applications').select('id').limit(1)
+    expect(sel.error?.code).toBe('42501')
+    const del = await anon.from('collector_applications').delete().neq('id', crypto.randomUUID())
+    expect(del.error?.code).toBe('42501')
+  })
+
+  it('a signed-in non-admin cannot change or delete applications', async () => {
+    const buyerC = await asUser('open_buyer')
+    const upd = await buyerC.from('collector_applications').update({ status: 'approved' }).neq('id', crypto.randomUUID())
+    expect(upd.error?.code).toBe('42501')
+    const del = await buyerC.from('collector_applications').delete().neq('id', crypto.randomUUID())
+    expect(del.error?.code).toBe('42501')
+  })
+})

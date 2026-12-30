@@ -78,8 +78,11 @@ export async function approveApplicationCore(admin: SupabaseClient, id: string):
       const { data: au, error: ae } = await admin.auth.admin.getUserById(userId)
       if (ae || !au?.user) return { error: 'Could not load the existing account' }
       if (!au.user.email_confirmed_at) return { error: 'Existing account email is not confirmed' }
-      const { data: prof } = await admin.from('profiles').select('role').eq('id', userId).maybeSingle()
+      const { data: prof } = await admin.from('profiles').select('role,status').eq('id', userId).maybeSingle()
       if (prof && prof.role !== 'buyer') return { error: 'This email belongs to a seller or admin account' }
+      // A rejected account must not be reinstated and upgraded through the applications screen; reactivate it
+      // from Users first if that is intended.
+      if (prof?.status === 'rejected') return { error: 'This account was rejected. Reinstate it under Users before approving.' }
     } else {
       const { data, error } = await admin.auth.admin.inviteUserByEmail(email, {
         data: { role: 'buyer', full_name: app.full_name, business_name: app.business_name },
