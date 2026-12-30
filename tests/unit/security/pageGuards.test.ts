@@ -8,6 +8,9 @@ describe('certificate rules', () => {
   it('only approved accounts see a certificate', () => {
     expect(canSeeCertificate({ status: 'approved' })).toBe(true)
     for (const p of [null, undefined, { status: 'pending' }, { status: 'rejected' }]) expect(canSeeCertificate(p)).toBe(false)
+    expect(canSeeCertificate({ status: 'approved', role: 'buyer' })).toBe(true)
+    expect(canSeeCertificate({ status: 'approved', role: 'admin' })).toBe(true)
+    expect(canSeeCertificate({ status: 'approved', role: 'seller' })).toBe(false)
   })
   it('a PDF is a file that starts with %PDF-', () => {
     const b = (s: string) => new TextEncoder().encode(s)

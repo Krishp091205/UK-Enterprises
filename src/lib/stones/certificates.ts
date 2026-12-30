@@ -22,9 +22,10 @@ export const CERT_LAB_NAMES: Record<CertLab, string> = {
 /** Report numbers as labs print them: letters, digits, spaces, dots, slashes and dashes, up to 40 characters. */
 export const CERT_NUMBER = /^[A-Za-z0-9][A-Za-z0-9 ./-]{0,39}$/
 
-/** Certificates (file and report number) are for approved accounts only, never signed-out visitors (spec, 0020). */
-export function canSeeCertificate(profile: { status: string } | null | undefined): boolean {
-  return profile?.status === 'approved'
+/** Certificates (file and report number) are for approved buyers and admins only, never signed-out visitors
+ *  (spec, 0020), and never sellers: a seller is a supplier, not a viewer of other sellers' certificates. */
+export function canSeeCertificate(profile: { status: string; role?: string } | null | undefined): boolean {
+  return profile?.status === 'approved' && profile.role !== 'seller'
 }
 
 /** True when the first bytes are the "%PDF-" every PDF file starts with. */

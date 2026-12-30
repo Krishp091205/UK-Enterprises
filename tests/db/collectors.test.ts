@@ -63,6 +63,18 @@ describe('collector applications', () => {
     expect(p).toMatchObject({ role: 'buyer', buyer_tier: 'collector', status: 'approved' })
   })
 
+  it('a rejected buyer is not reinstated or upgraded through an application approval', async () => {
+    const buyer = await asUser('open_buyer')
+    const { data: { user } } = await buyer.auth.getUser()
+    await service().from('profiles').update({ status: 'rejected' }).eq('id', user!.id)
+    const id = await apply(user!.email!)
+    expect(await approveApplicationCore(service(), id)).toEqual({ error: 'This account was rejected. Reinstate it under Users before approving.' })
+    const { data: p } = await service().from('profiles').select('status,buyer_tier').eq('id', user!.id).single()
+    expect(p).toMatchObject({ status: 'rejected', buyer_tier: 'open' })
+    const { data: a } = await service().from('collector_applications').select('status').eq('id', id).single()
+    expect(a!.status).toBe('pending')
+  })
+
   it('email belonging to a seller leaves the application pending', async () => {
     const seller = await asUser('seller')
     const { data: { user } } = await seller.auth.getUser()
