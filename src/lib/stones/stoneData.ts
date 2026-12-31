@@ -23,12 +23,25 @@ export type StoneCard = {
   cert_lab: string | null
 }
 
-/** Signs photo paths with the service role. Call only with paths RLS already let the user read. */
+const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
+const OWNER_FOLDER = new RegExp(`^${UUID}/.+`, 'i')
+
+/** True only for a storage key that sits inside a seller's own UUID folder (`<uuid>/<name>`), with no `..`.
+ *  Storage RLS and ownPaths already enforce this shape at the data layer; the service-role signers below use
+ *  this so that even a future caller which skips those cannot have the service role sign an object outside the
+ *  per-seller layout (an absolute path, a traversal, or a bare bucket key). */
+export function isOwnerFolderPath(path: unknown): path is string {
+  return typeof path === 'string' && !path.includes('..') && OWNER_FOLDER.test(path)
+}
+
+/** Signs photo paths with the service role. Call only with paths RLS already let the user read; this also refuses
+ *  any path not inside a seller's own folder, so the service role never signs an out-of-layout key. */
 export async function signPhotos(paths: string[], expiresIn = 600): Promise<Map<string, string>> {
   const out = new Map<string, string>()
-  if (paths.length === 0) return out
+  const safe = paths.filter(isOwnerFolderPath)
+  if (safe.length === 0) return out
   try {
-    const { data } = await createAdminClient().storage.from('stone-photos').createSignedUrls(paths, expiresIn)
+    const { data } = await createAdminClient().storage.from('stone-photos').createSignedUrls(safe, expiresIn)
     for (const row of data ?? []) if (row.path && row.signedUrl) out.set(row.path, row.signedUrl)
   } catch (e) {
     // Photos are optional: a missing setting or storage fault shows the page without them, not an error page.
@@ -37,8 +50,10 @@ export async function signPhotos(paths: string[], expiresIn = 600): Promise<Map<
   return out
 }
 
-/** Signs one certificate path with the service role, or null if signing fails (same reason as signPhotos). */
+/** Signs one certificate path with the service role, or null if signing fails (same reason as signPhotos) or the
+ *  path is not inside a seller's own folder. */
 export async function signCertificate(path: string, expiresIn: number): Promise<string | null> {
+  if (!isOwnerFolderPath(path)) return null
   try {
     const { data } = await createAdminClient().storage.from('certificates').createSignedUrl(path, expiresIn)
     return data?.signedUrl ?? null
