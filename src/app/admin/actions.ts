@@ -19,7 +19,10 @@ const isId = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f-]{3
 async function run(paths: string[], fn: (db: Awaited<ReturnType<typeof createClient>>) => Promise<Result>): Promise<Result> {
   await requireRole('admin')
   const r = await fn(await createClient())
-  for (const p of paths) revalidatePath(p)
+  // Only revalidate when the action changed something. A refused action (e.g. verifying a listing that changed
+  // since the page was opened) left the data as it was; revalidating would remount the control and wipe its
+  // "this changed, reload" message before the admin could read it.
+  if ('ok' in r) for (const p of paths) revalidatePath(p)
   return r
 }
 

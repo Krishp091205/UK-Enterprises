@@ -6,7 +6,7 @@ let profile: { role: string; status: string } | null = null
 vi.mock('next/navigation', () => ({ redirect: (to: string) => { throw new Error(`redirect ${to}`) } }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ auth }) }))
 vi.mock('@/lib/accounts/auth', async (orig) => ({ ...(await orig<typeof import('@/lib/accounts/auth')>()), getProfile: async () => profile }))
-vi.mock('@/lib/security/loginLimit', () => ({ loginAllowed: async () => true, signupAllowed: async () => true }))
+vi.mock('@/lib/security/loginLimit', () => ({ loginAllowed: async () => true, clearLoginTries: async () => {}, signupAllowed: async () => true }))
 const { signUp, signIn, signOut } = await import('@/app/auth/actions')
 
 const form = (o: Record<string, string>) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f }
