@@ -8,7 +8,8 @@ const { signPhotos } = await import('@/lib/stones/stoneData')
 
 describe('photo links', () => {
   it('stop working within 10 minutes', async () => {
-    expect((await signPhotos(['s/a.jpg'])).get('s/a.jpg')).toBe('https://f/s/a.jpg')
+    const p = '11111111-1111-1111-1111-111111111111/a.jpg'
+    expect((await signPhotos([p])).get(p)).toBe(`https://f/${p}`)
     expect(sign.mock.calls[0][1]).toBeLessThanOrEqual(600)
   })
 })
