@@ -6,7 +6,7 @@ const hdrs = new Map<string, string>()
 vi.mock('next/headers', () => ({ headers: async () => ({ get: (k: string) => hdrs.get(k) ?? null }) }))
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ rpc }) }))
 
-const { loginAllowed, signupAllowed, applyAllowed, codeAllowed } = await import('@/lib/security/loginLimit')
+const { loginAllowed, clearLoginTries, signupAllowed, applyAllowed, codeAllowed } = await import('@/lib/security/loginLimit')
 
 beforeEach(() => { rpc.mockReset(); hdrs.clear(); vi.spyOn(console, 'error').mockImplementation(() => {}) })
 
@@ -62,6 +62,23 @@ describe('signupAllowed and applyAllowed', () => {
   it('let the try through when the count cannot be checked', async () => {
     rpc.mockResolvedValue({ data: null, error: { message: 'down' } })
     expect(await signupAllowed()).toBe(true)
+  })
+})
+
+describe('clearLoginTries (day 4: reset on a correct password)', () => {
+  it('clears the email and address-plus-email keys, never the bare address key', async () => {
+    hdrs.set('x-forwarded-for', '203.0.113.9, 10.0.0.1')
+    rpc.mockResolvedValue({ error: null })
+    await clearLoginTries('Buyer@Demo.uke')
+    const hash = (s: string) => createHash('sha256').update(s).digest('hex')
+    expect(rpc.mock.calls).toHaveLength(1)
+    expect(rpc.mock.calls[0][0]).toBe('clear_login_tries')
+    expect(rpc.mock.calls[0][1].p_keys).toEqual([hash('203.0.113.9|buyer@demo.uke'), hash('password|buyer@demo.uke')])
+    expect(rpc.mock.calls[0][1].p_keys).not.toContain(hash('203.0.113.9')) // the per-address total stays
+  })
+  it('does not throw when the count store cannot be reached', async () => {
+    rpc.mockRejectedValue(new Error('supabaseKey is required.'))
+    await expect(clearLoginTries('a@b.co')).resolves.toBeUndefined()
   })
 })
 

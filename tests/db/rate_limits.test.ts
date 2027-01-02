@@ -46,6 +46,20 @@ describe('sign-in limit', () => {
     for (let i = 0; i < 4; i++) got.push((await service().rpc('login_allowed', { p_key: key, p_max: 3 })).data)
     expect(got).toEqual([true, true, true, false])
   })
+
+  // Day 4 hardening (0029): a correct password clears this email's key, so a real user isn't locked out.
+  it('clear_login_tries releases a key that is over its limit', async () => {
+    const key = `test-${crypto.randomUUID()}`
+    for (let i = 0; i < 3; i++) await service().rpc('login_allowed', { p_key: key, p_max: 3 })
+    expect((await service().rpc('login_allowed', { p_key: key, p_max: 3 })).data).toBe(false) // now over
+    await service().rpc('clear_login_tries', { p_keys: [key] })
+    expect((await service().rpc('login_allowed', { p_key: key, p_max: 3 })).data).toBe(true) // freed
+  })
+
+  it('only the server can clear sign-in tries', async () => {
+    const { error } = await buyer.rpc('clear_login_tries', { p_keys: ['x'] })
+    expect(error).not.toBeNull()
+  })
 })
 
 describe('listing and application limits', () => {

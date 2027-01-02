@@ -44,6 +44,20 @@ export async function applyAllowed(): Promise<boolean> {
   return underLimits('application', [[`apply|${await visitorIp()}`, 5]])
 }
 
+/** After a correct password, drop this email's recent sign-in tries: the per-email key and the
+ *  address-plus-email key, so a real user's own logins don't count toward the lockout and a flood of failed
+ *  guesses aimed at their email is released once they sign in. The bare address total is left alone, so it still
+ *  caps guesses spread across many emails from one address. A no-op if the count store can't be reached. */
+export async function clearLoginTries(email: string): Promise<void> {
+  try {
+    const ip = await visitorIp()
+    const e = email.toLowerCase()
+    await createAdminClient().rpc('clear_login_tries', { p_keys: [hash(`${ip}|${e}`), hash(`password|${e}`)] })
+  } catch (err) {
+    console.error('clear sign-in tries failed', err)
+  }
+}
+
 /** For the 6-digit login codes: the sign-in limits above, plus 20 tries in 15 minutes for one email from every
  *  address together, so guesses spread over many connections are capped too (security review 18 Dec, item 3).
  *  Asking for a code and entering one share the count. */
