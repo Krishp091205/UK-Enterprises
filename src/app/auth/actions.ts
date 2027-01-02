@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
-import { getProfile, homeFor } from '@/lib/accounts/auth'
+import { loadProfile, homeFor } from '@/lib/accounts/auth'
 import { loginAllowed, clearLoginTries, signupAllowed } from '@/lib/security/loginLimit'
 import { DEMO_ACCOUNTS, demoEnabled, type DemoKey } from '@/lib/accounts/demo'
 import { loginErrorKey, signupErrorKey, type MessageKey } from '@/lib/accounts/messages'
@@ -16,8 +16,15 @@ async function signInAndGo(email: string, password: string) {
   const { error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) back('/login', loginErrorKey(error.code))
   await clearLoginTries(email) // correct password: free this email's count so the real user isn't locked out
-  const profile = await getProfile()
-  redirect(profile ? homeFor(profile) : '/')
+  const { profile, failed } = await loadProfile()
+  // A passing fault reading the profile shows the error page and keeps the sign-in, not a trip home as if no profile existed.
+  if (failed) throw new Error('Could not load the account')
+  if (!profile) {
+    // Signed in with no profile row: sign out on this device only and say so, instead of landing home still signed in.
+    await supabase.auth.signOut({ scope: 'local' })
+    return back('/login', 'setup_incomplete')
+  }
+  redirect(homeFor(profile))
 }
 
 export async function signIn(formData: FormData) {

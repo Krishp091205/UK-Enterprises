@@ -6,7 +6,7 @@ const auth = { signUp: vi.fn(), signInWithPassword: vi.fn(), signOut: vi.fn() }
 let allowed = true
 vi.mock('next/navigation', () => ({ redirect: (to: string) => { throw new Error(`redirect ${to}`) } }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ auth }) }))
-vi.mock('@/lib/accounts/auth', async (orig) => ({ ...(await orig<typeof import('@/lib/accounts/auth')>()), getProfile: async () => null }))
+vi.mock('@/lib/accounts/auth', async (orig) => ({ ...(await orig<typeof import('@/lib/accounts/auth')>()), getProfile: async () => null, loadProfile: async () => ({ profile: null, failed: false }) }))
 vi.mock('@/lib/security/loginLimit', () => ({ loginAllowed: async () => allowed, signupAllowed: async () => allowed, applyAllowed: async () => allowed }))
 const submitCore = vi.fn(async () => ({ ok: true }))
 vi.mock('@/lib/accounts/collectors', async (orig) => ({ ...(await orig<typeof import('@/lib/accounts/collectors')>()), submitApplicationCore: submitCore }))
